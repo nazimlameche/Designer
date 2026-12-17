@@ -1,0 +1,81 @@
+/* Courants du Trégor. World: marine charts. Chart paper, navigation ink, one buoy orange,
+   one deep-water teal for data. Display serif for titles (chart place names), sans for the rest. */
+:root {
+  --bg: #efebe2;        /* chart paper */
+  --surface: #e2dccf;
+  --ink: #13212c;       /* navigation ink */
+  --muted: #4f5b63;     /* 5.9:1 on --bg */
+  --accent: #b5400f;    /* buoy orange: the one thing to look at */
+  --accent-2: #1e5a66;  /* deep water: data */
+
+  --font-display: 'Newsreader', Georgia, serif;
+  --font-text: 'IBM Plex Sans', system-ui, sans-serif;
+
+  --s-1: 8px; --s-2: 16px; --s-3: 32px; --s-4: 64px; --s-5: 96px; --s-6: 160px;
+  --t-xs: 24px; --t-s: 32px; --t-m: 44px; --t-l: 64px; --t-xl: 96px; --t-xxl: 176px;
+
+  --hair: rgb(19 33 44 / 0.14);
+}
+
+.stage { background: var(--bg); color: var(--ink); font: 400 var(--t-s)/1.4 var(--font-text); font-kerning: normal; }
+.slide { box-sizing: border-box; padding: 136px var(--s-6) 168px; display: flex; flex-direction: column; }
+
+/* Line-mask reveals clip descenders below line-height 1.2: keep it at 1.2+. */
+.display { font: 400 var(--t-xxl)/1.2 var(--font-display); letter-spacing: -0.025em; margin: 0; }
+.title { font: 400 var(--t-xl)/1.2 var(--font-display); letter-spacing: -0.015em; margin: 0; max-width: 26ch; text-wrap: balance; }
+.lead { font-size: var(--t-m); line-height: 1.3; margin: 0; max-width: 30ch; }
+.meta { font-size: var(--t-xs); line-height: 1.4; color: var(--muted); margin: 0; }
+.n { font: 400 var(--t-l)/1 var(--font-display); color: var(--accent); font-variant-numeric: lining-nums; }
+
+.foot {
+  position: absolute; left: var(--s-6); right: var(--s-6); bottom: 64px;
+  display: flex; justify-content: space-between; padding-top: var(--s-2);
+  border-top: 1px solid var(--hair); font-size: var(--t-xs); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+
+/* 1. Cover: text on the calm upper half, the swell below it */
+.s-cover { padding-top: 128px; }
+.cover-text { position: relative; display: grid; gap: var(--s-3); }
+.s-cover .display { margin-top: calc(-1 * var(--s-2)); }
+.coords { position: absolute; right: var(--s-6); top: 128px; margin: 0; font-size: var(--t-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* 2. Principle: three stages, revealed one click at a time, under a tide gauge */
+.s-principe .title { margin-bottom: var(--s-5); }
+.gauge { height: 2px; background: var(--hair); margin-bottom: var(--s-4); }
+.gauge-fill { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
+.stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-4); }
+.stages h3 { font: 500 var(--t-m)/1.25 var(--font-text); margin: var(--s-3) 0 var(--s-2); }
+.stages p { margin: 0; color: var(--muted); max-width: 22ch; }
+.stages li { opacity: 0; transform: translateY(24px); }
+
+/* 3. Production: twelve bars, the two equinox months in orange */
+.chart-head { display: flex; justify-content: space-between; align-items: baseline; }
+.unit { margin: 0; font-size: var(--t-xs); color: var(--muted); }
+.chart {
+  flex: 1; display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--s-3);
+  align-items: end; margin-top: var(--s-4); border-bottom: 2px solid var(--ink);
+}
+.bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; position: relative; }
+/* zero baseline: the tallest bar (520) fills 86% of the plot, its label sits above */
+.bar i { display: block; width: 100%; height: calc(var(--v) / 520 * 86%); background: var(--accent-2); transform-origin: 50% 100%; }
+.bar b { font-weight: 500; font-size: var(--t-xs); margin-bottom: var(--s-1); font-variant-numeric: tabular-nums; }
+.bar span { position: absolute; top: 100%; margin-top: var(--s-2); font-size: var(--t-xs); color: var(--muted); }
+.callout { margin: 88px 0 0; font: 400 var(--t-m)/1.3 var(--font-display); font-style: italic; color: var(--accent); opacity: 0; }
+
+/* 4. Households: one number */
+.s-foyers { justify-content: center; }
+.big { margin: 0 0 var(--s-2); font: 400 320px/1.1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums lining-nums; }
+.s-foyers .lead { margin-bottom: var(--s-3); max-width: none; }
+
+/* 5. Quote */
+.s-parole { justify-content: center; }
+.quote { margin: 0; font: 400 76px/1.3 var(--font-display); font-style: italic; max-width: 30ch; text-wrap: balance; }
+.who { margin: var(--s-4) 0 0; font-size: var(--t-s); color: var(--muted); }
+
+/* 6. What comes next */
+.s-suite .title { margin-bottom: var(--s-5); }
+.votes { list-style: none; margin: 0 0 var(--s-4); padding: 0; display: grid; }
+.votes li { display: flex; align-items: baseline; gap: var(--s-4); padding: var(--s-3) 0; border-top: 1px solid var(--hair); font-size: var(--t-m); }
+.votes li:last-child { border-bottom: 1px solid var(--hair); }
+.votes .n { width: 1ch; }

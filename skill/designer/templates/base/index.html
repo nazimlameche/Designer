@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Titre du deck</title>
+  <!-- Fonts: Google Fonts is the only external host allowed. Load the families named in
+       --font-display / --font-text, e.g.
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=…&display=swap" rel="stylesheet">
+  -->
+  <link rel="stylesheet" href="runtime/deck.css">
+  <link rel="stylesheet" href="deck.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+  <div class="deck">
+    <div class="stage">
+
+      <!-- Layout: title. One idea, lots of calm space. -->
+      <section class="slide l-title" id="title">
+        <h1 class="display">Titre du deck</h1>
+        <p class="lead">Une phrase qui dit de quoi il s'agit et pour qui</p>
+        <p class="meta">Auteur, date</p>
+        <aside class="notes">Notes de l'orateur.</aside>
+      </section>
+
+      <!-- Layout: statement + points revealed one click at a time (steps in slides.js). -->
+      <section class="slide l-points" id="points">
+        <h2 class="title">Un titre qui affirme quelque chose</h2>
+        <ol class="points">
+          <li>Premier point, court</li>
+          <li>Deuxième point, court</li>
+          <li>Troisième point, court</li>
+        </ol>
+        <aside class="notes">Un clic par point.</aside>
+      </section>
+
+      <!-- Layout: 3D. The scene is created in slides.js; .still is shown instead for the
+           export and under reduced motion. Reference the image here, in an attribute,
+           so the single-file build inlines it.
+      <section class="slide l-scene" id="scene">
+        <img class="still" src="assets/scene-still.jpg" alt="Description de la scène" hidden>
+        <h2 class="title">Texte sur une zone laissée vide par la scène</h2>
+        <aside class="notes">…</aside>
+      </section>
+      -->
+
+      <!-- Layout: figure. One number or one chart, its label, its source.
+      <section class="slide l-figure" id="figure">
+        <p class="figure"><span class="num">[valeur]</span></p>
+        <p class="lead">Ce que ce chiffre veut dire</p>
+        <p class="meta">Source : [source]</p>
+        <aside class="notes">…</aside>
+      </section>
+      -->
+
+    </div>
+  </div>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/SplitText.min.js"></script>
+  <script src="runtime/deck.js"></script>
+  <script src="slides.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+/* Art direction tokens. Every deck rewrites these; slide styles only use the tokens. */
+:root {
+  --bg: #f4f3ef;
+  --surface: #e7e5df;
+  --ink: #1a1a19;
+  --muted: #5c5b57;     /* >= 4.5:1 on --bg and --surface */
+  --accent: #2f5d50;    /* one accent, used rarely: the key figure, the current point */
+  --accent-2: #8a6a2f;  /* secondary series in charts */
+
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-text: system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* spacing, 8px grid */
+  --s-1: 8px; --s-2: 16px; --s-3: 32px; --s-4: 64px; --s-5: 96px; --s-6: 160px;
+  /* type scale for a 1920x1080 stage: nothing below 24px */
+  --t-xs: 24px; --t-s: 32px; --t-m: 44px; --t-l: 64px; --t-xl: 104px; --t-xxl: 168px;
+}
+
+.stage { background: var(--bg); color: var(--ink); font: 400 var(--t-s)/1.4 var(--font-text); }
+.slide {
+  box-sizing: border-box; padding: var(--s-6);
+  display: flex; flex-direction: column; justify-content: center; gap: var(--s-3);
+}
+
+/* Line-mask reveals (SplitText mask: 'lines') clip descenders below line-height 1.2. */
+.display { font: 400 var(--t-xxl)/1.2 var(--font-display); letter-spacing: -0.02em; margin: 0; max-width: 14ch; }
+.title { font: 400 var(--t-xl)/1.2 var(--font-display); letter-spacing: -0.01em; margin: 0; max-width: 18ch; }
+.lead { font-size: var(--t-m); line-height: 1.3; margin: 0; max-width: 32ch; }
+.meta { font-size: var(--t-xs); color: var(--muted); margin: 0; }
+
+.points { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-2); font-size: var(--t-m); }
+.points li { padding-left: var(--s-3); border-left: 4px solid var(--accent); opacity: 0; transform: translateX(-24px); }
+
+.num { font: 400 var(--t-xxl)/1 var(--font-display); color: var(--accent); font-variant-numeric: tabular-nums; }
+.still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
