@@ -207,6 +207,40 @@ test('un-dimming does not show a node or an edge before its step', async () => {
   await page.close();
 });
 
+test('focus decides at its start: reveal and draw earlier in the same timeline count', async () => {
+  const { page } = await open();
+  await page.evaluate(() => __deck.goTo(1));
+  await page.evaluate(() => __deck.finish());
+  const r = await page.evaluate(() => {
+    const slide = document.querySelector('#archi');
+    const q = (id) => slide.querySelector(`[data-node="${id}"]`);
+    const d = Diagram.create(slide, { edges: [{ id: 'x', from: 'be', to: 'use' }] });
+    const op = (el) => +getComputedStyle(el).opacity, dimAttr = (el) => el.getAttribute('data-dg-dim');
+    q('fr').style.opacity = q('be').style.opacity = '0'; // not revealed yet
+    const tl = gsap.timeline({ paused: true });
+    d.reveal(tl, ['fr', 'be']);
+    d.draw(tl, ['x']);
+    d.focus(tl, ['fr', 'use']);
+    const mid = tl.duration() - 0.25; // halfway through the focus tween
+    tl.seek(mid);
+    const midMark = dimAttr(q('be'));
+    tl.progress(1);
+    const one = { fr: op(q('fr')), be: op(q('be')), x: op(slide.querySelector('[data-edge-group="x"]')), mark: dimAttr(q('be')), midMark };
+    // dim: 0 hides the context completely; un-dimming must still bring it back
+    const t2 = gsap.timeline(); d.focus(t2, ['fr'], { dim: 0 }); t2.progress(1);
+    const zero = op(q('be'));
+    const t3 = gsap.timeline(); d.focus(t3, null); t3.progress(1);
+    const back = { be: op(q('be')), mark: dimAttr(q('be')) };
+    t3.revert();
+    return { one, zero, back, reverted: op(q('be')) };
+  });
+  assert.deepEqual(r.one, { fr: 1, be: 0.25, x: 0.25, mark: '1', midMark: '1' });
+  assert.equal(r.zero, 0);
+  assert.deepEqual(r.back, { be: 1, mark: '0' });
+  assert.equal(r.reverted, 0, 'revert restores the dim: 0 state');
+  await page.close();
+});
+
 test('focus dims the rest and steps back cleanly', async () => {
   const { page } = await open();
   const op = (sel) => page.$eval(`.slide.is-active ${sel}`, (e) => +getComputedStyle(e).opacity);

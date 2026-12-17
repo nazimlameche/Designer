@@ -347,16 +347,31 @@
 
     function focus(tl, ids, { dim = 0.25, duration = 0.5, at } = {}) {
       const keep = ids && new Set([].concat(ids));
-      // data-dg-dim marks Diagram's own dimming: check.mjs judges that text as if undimmed.
-      const to = (id) => (!keep || keep.has(id) ? { opacity: 1, attr: { 'data-dg-dim': 0 } } : { opacity: dim, attr: { 'data-dg-dim': 1 } });
-      const sub = gsap.timeline({ defaults: { duration, ease: 'power2.inOut' } });
-      // Steps are built after the previous ones finished (runtime finishAll): the state is settled.
-      // Leave alone what is not on screen yet, or un-dimming would show it early.
-      for (const [id, el] of nodes) if (+getComputedStyle(el).opacity > 0) sub.to(el, to(id), 0);
+      const targets = [...nodes].map(([id, el]) => ({ id, el, shown: () => +getComputedStyle(el).opacity > 0 }));
       for (const e of edges.values()) {
-        if ((parseFloat(e.drawEl.style.strokeDashoffset) || 0) > 0.01) continue;
-        sub.to([e.g, e.labelEl].filter(Boolean), to(e.id), 0);
+        const drawn = () => (parseFloat(e.drawEl.style.strokeDashoffset) || 0) <= 0.01;
+        for (const el of [e.g, e.labelEl].filter(Boolean)) targets.push({ id: e.id, el, shown: drawn });
       }
+      // Decided once, when the focus starts (GSAP function values run at a tween's first render),
+      // not when the step is built: a reveal or draw earlier in the same timeline counts.
+      // On screen = dimmed by Diagram (data-dg-dim, even at dim 0) or visible / drawn. What is not
+      // on screen yet keeps its state, so un-dimming never shows it early.
+      let plan = null;
+      const want = (i) => {
+        plan ||= targets.map((t) => (t.el.getAttribute('data-dg-dim') === '1' || t.shown()
+          ? (!keep || keep.has(t.id) ? 1 : dim) : null));
+        return plan[i];
+      };
+      const sub = gsap.timeline();
+      // data-dg-dim marks Diagram's own dimming (check.mjs judges that text as if undimmed). Set
+      // instantly, never tweened through fractions; reverted with the step like the opacity.
+      sub.set(targets.map((t) => t.el), {
+        immediateRender: false,
+        attr: { 'data-dg-dim': (i, el) => (want(i) === null ? el.getAttribute('data-dg-dim') ?? '' : want(i) < 1 ? 1 : 0) },
+      }, 0);
+      sub.to(targets.map((t) => t.el), {
+        opacity: (i, el) => want(i) ?? +getComputedStyle(el).opacity, duration, ease: 'power2.inOut',
+      }, 0);
       tl.add(sub, at);
       return sub;
     }
