@@ -311,6 +311,89 @@ test('vendor pinned', () => {
 
 ---
 
+## Avenant du 2026-12-17 : schémas d'architecture et cas NOVATECH
+
+Après la démo, l'utilisateur veut que le skill sache **conceptualiser des architectures, des schémas et des projets complets**, avec une ambition d'animation qui va au-delà de la démo. Le premier vrai test est le deck NOVATECH (artefact `KXhjosohnGcww4q3wKyXbT`), refait par une session neuve qui n'a que le skill.
+
+Décisions de l'utilisateur :
+- les 10 slides du corps du deck (de la cover à la conclusion), sans les annexes ;
+- des schémas 2D animés, avec une ou deux scènes 3D fortes (la cover et le socle) ;
+- tous les faits et chiffres conservés à l'identique ;
+- une direction artistique nouvelle, sans rien imposer.
+
+Ordre d'exécution : Task 15, puis 14, 7, 9 (version ajustée, voir ci-dessous), puis 16. Les tâches 8 et 10 à 13 viennent ensuite.
+
+**Ajustements de la Task 9 :**
+- le skill a son propre `skill/designer/package.json` (Playwright, pdf-lib, pptxgenjs, esbuild). `SKILL.md` dit de lancer `npm install` dans le dossier du skill au premier usage ;
+- ajouter `references/diagrams.md` ;
+- la baseline RED attend la Task 8 (les briefs).
+
+**Règles d'écriture apprises du socle, à faire figurer dans le skill :**
+- un texte sous un masque a un `line-height` d'au moins 1,2 ;
+- chaque slide 3D définit `still()` ;
+- on écrit `useThree().then(...)` avec `ctx.loop`, jamais `await useThree()` suivi d'une tween ;
+- les assets sont référencés depuis le HTML ou le CSS ;
+- les écarts aux tokens sont déclarés dans `:root`.
+
+### Task 14: Module de schémas animés
+
+**Fichiers :**
+- Créer : `skill/designer/runtime/diagram.js`, `tests/diagram.test.mjs`, `tests/fixtures/diagram/` (un deck de 3 slides : architecture en couches, flux entre blocs, cycle)
+- Modifier : `skill/designer/templates/base/index.html` (un layout de schéma en commentaire, chargé après `deck.js`)
+
+**Interfaces :**
+- Consomme : le runtime (`Deck.slide`, `ctx`, les timelines GSAP), `gsap` en global.
+- Produit (global `Diagram`, script classique) :
+  - Les nœuds sont du **HTML écrit par l'auteur** : un élément porte `data-node="id"`. Le texte reste du vrai texte, stylé par les tokens et vérifiable par les checks.
+  - Les liens sont déclarés en JS. Le module les dessine en SVG, dans un calque sous les nœuds, à l'intérieur de la slide.
+  - `Diagram.create(slideEl, { edges: Array<{id, from, to, fromSide?: 'top'|'right'|'bottom'|'left'|'auto', toSide?, route?: 'straight'|'orthogonal'|'curve', label?: string, dashed?: boolean, arrow?: 'end'|'both'|'none'}> }) → d`.
+  - `d.draw(tl, edgeIds, {stagger?, duration?})` : le lien se trace (stroke-dashoffset) et sa pointe apparaît à la fin.
+  - `d.reveal(tl, nodeIds, {from?: 'below'|'fade'|'scale', stagger?})` : entrée des nœuds.
+  - `d.flow(edgeId, {count?, speed?}) → tween` : des particules circulent le long du lien. C'est une boucle, à passer à `ctx.loop`.
+  - `d.focus(tl, ids, {dim?: number})` : atténue tout le reste, pour la narration par étapes.
+  - `d.layout()` : recalcule les tracés, à rappeler si un nœud bouge.
+  - L'état final (après `finish()` ou en reduced-motion) montre tous les liens tracés, et aucun nœud atténué sauf si la dernière étape le demande.
+  - Les labels de lien sont des éléments HTML positionnés au milieu du tracé. Ils respectent donc les checks de taille et de contraste.
+- Le module est réécrit par personne d'autre : il fait partie du runtime figé.
+
+- [ ] **Étape 1 : tests**, sur la fixture `diagram`, servie avec les mounts habituels :
+  - `create` produit un `<svg>` avec un `<path>` par lien. Les deux extrémités de chaque path sont à moins de 2 px des bords des boîtes `data-node` concernées.
+  - Le routage `orthogonal` ne produit que des segments horizontaux ou verticaux.
+  - Après `finish()`, chaque path a `stroke-dashoffset` égal à 0. Sous reduced-motion, c'est le cas dès l'arrivée sur la slide.
+  - `flow` enregistré via `ctx.loop` est en pause quand on quitte la slide.
+  - `check('tests/fixtures/diagram')` passe, labels de liens compris.
+  - Le build en fichier unique de la fixture fonctionne hors ligne.
+- [ ] **Étape 2 :** lancer les tests, résultat attendu : ÉCHEC.
+- [ ] **Étape 3 :** implémenter `diagram.js` en lisible et non minifié, sans nouvelle dépendance. Ajouter le chargement de `runtime/diagram.js` au build s'il est référencé.
+- [ ] **Étape 4 :** lancer les tests, résultat attendu : SUCCÈS, et regarder les captures de la fixture.
+- [ ] **Étape 5 :** commit `feat(runtime): module de schémas animés`.
+
+### Task 15: Brief NOVATECH
+
+**Fichiers :**
+- Créer : `harness/briefs/novatech.md`
+
+**Interfaces :**
+- Produit : un brief au format de la Task 8, avec ce frontmatter : `{id: novatech, usage: projet, slides: 10, needs3d: true, needsDataviz: true, template: null, heldOut: false}`.
+  - Le corps reprend, pour chacune des 10 slides du corps du deck (cover, diagnostic, analyse, recommandations, fonctionnement, mise-en-oeuvre, valorisation, cout, risques, conclusion), tout le texte visible et les notes de l'orateur, **à l'identique**. Il précise aussi la structure du schéma de chaque slide : quels blocs, quels liens.
+  - Il contient le contexte (cas EPITA FDDM n°2, équipe Mooroon5, soutenance du 17.12.2026), et la consigne de garder tous les chiffres.
+  - Il ne dit rien de la direction artistique actuelle (DA libre).
+
+- [ ] **Étape 1 :** lire les fichiers des 10 slides de l'artefact et en extraire le texte, en ignorant le SVG décoratif.
+- [ ] **Étape 2 :** écrire le brief. Vérification : chaque nombre présent dans les slides source se retrouve dans le brief (comptage par grep).
+- [ ] **Étape 3 :** commit `docs(harness): brief NOVATECH`.
+
+### Task 16: NOVATECH généré par une session neuve
+
+**Interfaces :**
+- Consomme : `generate` (Task 7), le skill v0 (Task 9), le brief NOVATECH (Task 15), `check`, `capture`.
+- Produit : `runs/novatech-v0/` (le deck, `check.json`, les captures, `summary.md`), puis un artefact privé créé par le contrôleur, et un `scores.json` versionné.
+
+- [ ] **Étape 1 :** `generate({skillDir: 'skill/designer', briefPath: 'harness/briefs/novatech.md', outDir: 'runs/novatech-v0'})`.
+- [ ] **Étape 2 :** `check` du deck, puis capture des états finaux et des images intermédiaires.
+- [ ] **Étape 3 :** le contrôleur regarde les captures et écrit `summary.md` : les échecs et les manques, classés par motif. Ce sont les premières entrées de `LEARNINGS.md`.
+- [ ] **Étape 4 :** créer l'artefact privé et donner le lien à l'utilisateur. **Point de contrôle humain.**
+
 ## Après le plan
 
 L'exécution de la **première session de 5 cycles** (SPEC §13, phase 4) n'est pas une tâche de code. On la lance avec `node harness/loop.mjs --cycles 5`, après accord de l'utilisateur sur le coût, puis on prépare le jugement final avec la Tâche 13.
