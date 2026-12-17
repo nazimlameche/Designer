@@ -1,0 +1,20 @@
+/* Designer deck runtime: letterboxed 1920x1080 stage, one visible slide. */
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+
+.deck { position: fixed; inset: 0; overflow: hidden; background: #000; }
+
+/* deck.js sets transform: translate(-50%, -50%) scale(fit) */
+.stage {
+  position: absolute; left: 50%; top: 50%;
+  width: 1920px; height: 1080px;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+}
+
+.slide { position: absolute; inset: 0; visibility: hidden; }
+.slide.is-active { visibility: visible; animation: deck-fade 0.4s ease-out; }
+@keyframes deck-fade { from { opacity: 0; } }
+
+.notes { display: none; }
+
+.deck-three { position: absolute; inset: 0; width: 100%; height: 100%; }
