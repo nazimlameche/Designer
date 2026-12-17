@@ -1,0 +1,17 @@
+{
+  "name": "designer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "vendor": "node scripts-dev/vendor.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "gsap": "3.15.1",
+    "pdf-lib": "1.17.1",
+    "playwright": "1.66.0",
+    "pptxgenjs": "4.0.1",
+    "three": "0.187.0"
+  }
+}

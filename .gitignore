@@ -1,0 +1,7 @@
+node_modules/
+.superpowers/
+.claude-home/
+runs/**
+!runs/**/
+!runs/**/scores.json
+!runs/**/summary.md
