@@ -40,7 +40,7 @@
 
 ---
 
-### Tâche 1 : Socle du repo et libs vendor
+### Task 1: Socle du repo et libs vendor
 
 **Fichiers :**
 - Créer : `package.json`, `.gitignore`, `scripts-dev/vendor.mjs`, `tests/vendor.test.mjs`
@@ -63,7 +63,7 @@ test('vendor pinned', () => {
 - [ ] **Étape 4 :** `npm run vendor && npm test`, résultat attendu : SUCCÈS.
 - [ ] **Étape 5 :** commit `chore: socle repo et libs vendor épinglées`.
 
-### Tâche 2 : Runtime du deck
+### Task 2: Runtime du deck
 
 **Fichiers :**
 - Créer : `skill/designer/runtime/deck.js`, `skill/designer/runtime/deck.css`
@@ -93,7 +93,7 @@ test('vendor pinned', () => {
 - [ ] **Étape 4 :** `npm test`, résultat attendu : SUCCÈS.
 - [ ] **Étape 5 :** commit `feat(runtime): moteur de deck, navigation, API de test`.
 
-### Tâche 3 : Build mono-fichier
+### Task 3: Build mono-fichier
 
 **Fichiers :**
 - Créer : `skill/designer/scripts/build.mjs`, `tests/build.test.mjs`
@@ -108,7 +108,7 @@ test('vendor pinned', () => {
 - [ ] **Étape 4 :** lancer le test, résultat attendu : SUCCÈS.
 - [ ] **Étape 5 :** commit `feat(scripts): build mono-fichier`.
 
-### Tâche 4 : Checks bloquants
+### Task 4: Checks bloquants
 
 **Fichiers :**
 - Créer : `skill/designer/scripts/check.mjs`, `skill/designer/scripts/lib/contrast.mjs`, `tests/check.test.mjs`
@@ -135,7 +135,7 @@ test('vendor pinned', () => {
 - [ ] **Étape 4 :** lancer les tests, résultat attendu : SUCCÈS.
 - [ ] **Étape 5 :** commit `feat(scripts): checks bloquants`.
 
-### Tâche 5 : Export PDF et PPTX
+### Task 5: Export PDF et PPTX
 
 **Fichiers :**
 - Créer : `skill/designer/scripts/export.mjs`, `skill/designer/scripts/capture.mjs`, `tests/export.test.mjs`
@@ -155,7 +155,7 @@ test('vendor pinned', () => {
 - [ ] **Étape 4 :** lancer les tests, résultat attendu : SUCCÈS.
 - [ ] **Étape 5 :** commit `feat(scripts): export PDF/PPTX et captures`.
 
-### Tâche 6 : Template de base et deck de démo
+### Task 6: Template de base et deck de démo
 
 **Fichiers :**
 - Créer : `skill/designer/templates/base/{index.html,deck.css,slides.js}` (squelette + tokens neutres), `examples/demo/` (6 slides écrites à la main : une cover avec scène Three.js, une slide de narration à étapes, un graphique en barres animé, un compteur qui défile jusqu'à sa valeur, une citation, une conclusion), `tests/demo.test.mjs`
@@ -170,7 +170,7 @@ test('vendor pinned', () => {
 - [ ] **Étape 4 :** lancer le test, résultat attendu : SUCCÈS. Puis publier `examples/demo` en artefact privé (via `publish_files`) et donner le lien à l'utilisateur. **Point de contrôle humain :** l'utilisateur valide le rendu du socle.
 - [ ] **Étape 5 :** commit `feat: template de base et deck de démo`.
 
-### Tâche 7 : Générateur isolé
+### Task 7: Générateur isolé
 
 **Fichiers :**
 - Créer : `harness/lib/generate.mjs`, `harness/lib/isolate.mjs`, `tests/isolate.test.mjs`
@@ -191,7 +191,7 @@ test('vendor pinned', () => {
 - [ ] **Étape 4 :** relancer, résultat attendu : SUCCÈS.
 - [ ] **Étape 5 :** commit `feat(harness): générateur headless isolé`.
 
-### Tâche 8 : Benchmark de 12 briefs
+### Task 8: Benchmark de 12 briefs
 
 **Fichiers :**
 - Créer : `harness/briefs/01-….md` à `12-….md`, `tests/briefs.test.mjs`
@@ -205,7 +205,7 @@ test('vendor pinned', () => {
 - [ ] **Étape 4 :** lancer le test, résultat attendu : SUCCÈS. **Point de contrôle humain :** l'utilisateur relit et valide les 12 briefs. Le benchmark est figé ensuite.
 - [ ] **Étape 5 :** commit `feat(harness): benchmark de 12 briefs`.
 
-### Tâche 9 : Skill v0 et baseline RED
+### Task 9: Skill v0 et baseline RED
 
 **Fichiers :**
 - Créer : `skill/designer/SKILL.md`, `skill/designer/references/{motion,ux,art-direction,3d,dataviz,export}.md`, `skill/designer/LEARNINGS.md` (vide, avec un en-tête), `tests/skill.test.mjs`
@@ -225,7 +225,7 @@ test('vendor pinned', () => {
 - [ ] **Étape 5 :** lancer le test de la Tâche 9 (SUCCÈS), puis générer v0 sur les 12 × 2. Le taux de réussite aux checks de v0 doit être supérieur à celui de RED ; sinon, itérer sur le skill avant de continuer.
 - [ ] **Étape 6 :** commit `feat(skill): Designer v0 + baseline RED`, puis tag `skill-v0`.
 
-### Tâche 10 : Juge (par paires et par grille)
+### Task 10: Juge (par paires et par grille)
 
 **Fichiers :**
 - Créer : `harness/judge/pair.md`, `harness/judge/rubric.md`, `harness/lib/judge.mjs`, `tests/judge.test.mjs`
@@ -244,7 +244,7 @@ test('vendor pinned', () => {
 - [ ] **Étape 4 :** tests unitaires, résultat attendu : SUCCÈS. Puis un test de cohérence `LIVE` : `pair(demo, bad-overflow-like)` doit donner une victoire de la démo.
 - [ ] **Étape 5 :** commit `feat(harness): juge par paires et grille`.
 
-### Tâche 11 : Règle de décision
+### Task 11: Règle de décision
 
 **Fichiers :**
 - Créer : `harness/lib/decide.mjs`, `tests/decide.test.mjs`
@@ -262,7 +262,7 @@ test('vendor pinned', () => {
 - [ ] **Étape 4 :** lancer les tests, résultat attendu : SUCCÈS.
 - [ ] **Étape 5 :** commit `feat(harness): règle garder/annuler`.
 
-### Tâche 12 : Réécriture, consolidation et orchestrateur
+### Task 12: Réécriture, consolidation et orchestrateur
 
 **Fichiers :**
 - Créer : `harness/reflect/reflect.md`, `harness/reflect/consolidate.md`, `harness/lib/reflect.mjs`, `harness/loop.mjs`, `tests/loop.test.mjs`
@@ -292,7 +292,7 @@ test('vendor pinned', () => {
 - [ ] **Étape 4 :** lancer les tests, résultat attendu : SUCCÈS.
 - [ ] **Étape 5 :** commit `feat(harness): boucle d'amélioration`.
 
-### Tâche 13 : Jugement final par l'utilisateur
+### Task 13: Jugement final par l'utilisateur
 
 **Fichiers :**
 - Créer : `harness/review.mjs`, `harness/human/README.md`, `tests/review.test.mjs`
