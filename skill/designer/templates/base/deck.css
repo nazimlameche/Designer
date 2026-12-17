@@ -5,7 +5,7 @@
   --ink: #1a1a19;
   --muted: #5c5b57;     /* >= 4.5:1 on --bg and --surface */
   --accent: #2f5d50;    /* one accent, used rarely: the key figure, the current point */
-  --accent-2: #8a6a2f;  /* secondary series in charts */
+  --accent-2: #8a6a2f;  /* data: the bars that are not the point */
 
   --font-display: Georgia, 'Times New Roman', serif;
   --font-text: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -16,9 +16,9 @@
   --t-xs: 24px; --t-s: 32px; --t-m: 44px; --t-l: 64px; --t-xl: 104px; --t-xxl: 168px;
 }
 
-.stage { background: var(--bg); color: var(--ink); font: 400 var(--t-s)/1.4 var(--font-text); }
+.stage { counter-reset: slide; background: var(--bg); color: var(--ink); font: 400 var(--t-s)/1.4 var(--font-text); }
 .slide {
-  box-sizing: border-box; padding: var(--s-6);
+  counter-increment: slide; box-sizing: border-box; padding: var(--s-6);
   display: flex; flex-direction: column; justify-content: center; gap: var(--s-3);
 }
 
@@ -31,5 +31,25 @@
 .points { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-2); font-size: var(--t-m); }
 .points li { padding-left: var(--s-3); border-left: 4px solid var(--accent); opacity: 0; transform: translateX(-24px); }
 
-.num { font: 400 var(--t-xxl)/1 var(--font-display); color: var(--accent); font-variant-numeric: tabular-nums; }
+.num { font: 400 var(--t-xxl)/1.1 var(--font-display); color: var(--accent); font-variant-numeric: tabular-nums; margin: 0; }
+
+/* Foot on every content slide: hairline, context on the left, page number from a counter */
+.foot {
+  position: absolute; left: var(--s-6); right: var(--s-6); bottom: var(--s-4);
+  display: flex; justify-content: space-between; padding-top: var(--s-2);
+  border-top: 1px solid var(--surface); font-size: var(--t-xs); color: var(--muted);
+}
+.foot::after { content: counter(slide, decimal-leading-zero); }
+
+/* Figure: one number on a card */
+.card { background: var(--surface); padding: var(--s-5); align-self: flex-start; }
+.caption { font-size: var(--t-l); line-height: 1.25; margin: var(--s-2) 0 0; max-width: 20ch; }
+
+/* Chart: bars grow from the axis (tl.from(bars, { scaleY: 0 })) */
+.bars { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s-3); align-items: end; border-bottom: 2px solid var(--ink); margin-bottom: var(--s-5); }
+.bars > div { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.bars i { display: block; width: 100%; height: calc(var(--v) * 85%); background: var(--accent-2); transform-origin: 50% 100%; }
+.bars .key i { background: var(--accent); }
+.bars b { font-weight: 500; font-size: var(--t-xs); margin-bottom: var(--s-1); }
+.bars span { position: absolute; top: 100%; margin-top: var(--s-2); font-size: var(--t-xs); color: var(--muted); }
 .still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

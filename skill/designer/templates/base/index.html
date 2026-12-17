@@ -17,6 +17,8 @@
 <body>
   <div class="deck">
     <div class="stage">
+      <!-- Layouts below are starting points: copy or uncomment them, then restyle. Classes
+           l-title, l-points, l-scene, l-figure, l-chart are hooks for per-layout styles. -->
 
       <!-- Layout: title. One idea, lots of calm space. -->
       <section class="slide l-title" id="title">
@@ -34,6 +36,7 @@
           <li>Deuxième point, court</li>
           <li>Troisième point, court</li>
         </ol>
+        <footer class="foot"><span>Titre du deck</span></footer>
         <aside class="notes">Un clic par point.</aside>
       </section>
 
@@ -47,11 +50,27 @@
       </section>
       -->
 
-      <!-- Layout: figure. One number or one chart, its label, its source.
+      <!-- Layout: figure. One number on a surface card, what it means, its source.
       <section class="slide l-figure" id="figure">
-        <p class="figure"><span class="num">[valeur]</span></p>
-        <p class="lead">Ce que ce chiffre veut dire</p>
-        <p class="meta">Source : [source]</p>
+        <div class="card">
+          <p class="num">[valeur]</p>
+          <p class="caption">Ce que ce chiffre veut dire</p>
+        </div>
+        <footer class="foot"><span>Source : [source]</span></footer>
+        <aside class="notes">…</aside>
+      </section>
+      -->
+
+      <!-- Layout: chart. Bars as divs, height from --v (share of the max, zero baseline);
+           .key marks the bar the slide is about.
+      <section class="slide l-chart" id="chart">
+        <h2 class="title">Ce que montre le graphique</h2>
+        <div class="bars" role="img" aria-label="[résumé des données]">
+          <div style="--v:0.6"><b>[60]</b><i></i><span>[A]</span></div>
+          <div class="key" style="--v:1"><b>[100]</b><i></i><span>[B]</span></div>
+          <div style="--v:0.8"><b>[80]</b><i></i><span>[C]</span></div>
+        </div>
+        <footer class="foot"><span>Source : [source]</span></footer>
         <aside class="notes">…</aside>
       </section>
       -->

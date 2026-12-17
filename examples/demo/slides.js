@@ -35,7 +35,8 @@ function swell(THREE, ink, accent) {
     uniform float uReveal;
     varying float vAlpha;
     void main() { gl_FragColor = vec4(${c}, vAlpha); }`;
-  const vec = (hex) => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)})`; };
+  // THREE.Color holds linear values; a raw ShaderMaterial writes straight to the sRGB canvas.
+  const vec = (hex) => { const c = new THREE.Color(hex).convertLinearToSRGB(); return `vec3(${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)})`; };
   const mat = (hex) => new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader: fragment(vec(hex)), transparent: true, depthWrite: false });
   const inkMat = mat(ink), accentMat = mat(accent);
 
