@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini deck</title>
+  <link rel="stylesheet" href="runtime/deck.css">
+  <link rel="stylesheet" href="deck.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+  <div class="deck">
+    <div class="stage">
+      <section class="slide" id="cover">
+        <h1 id="title">Mini deck</h1>
+        <aside class="notes">Cover notes.</aside>
+      </section>
+      <section class="slide" id="points">
+        <p class="box">anticonstitutionnellement</p><p class="box tight">É</p> <!-- defect: text overflows / is clipped -->
+        <ul><li id="p1">One</li><li id="p2">Two</li></ul>
+        <aside class="notes">Two reveals.</aside>
+      </section>
+      <section class="slide" id="scene">
+        <div class="still" hidden>Still image</div>
+        <aside class="notes">A Three.js scene.</aside>
+      </section>
+    </div>
+  </div>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="runtime/deck.js"></script>
+  <script src="slides.js"></script>
+</body>
+</html>

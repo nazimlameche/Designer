@@ -1,0 +1,100 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { check, deckBytes, fpsVerdict } from '../skill/designer/scripts/check.mjs';
+import { contrastRatio, minRatio, textContrast } from '../skill/designer/scripts/lib/contrast.mjs';
+
+const F = 'tests/fixtures';
+// fixture -> [check it must fail, slide], and nothing else
+const BAD = {
+  'bad-console': ['console', 2],
+  'bad-network': ['network', null],
+  'bad-overflow': ['overflow', 2],
+  'bad-small-text': ['text-size', 1],
+  'bad-contrast': ['contrast', 1],
+  'bad-nav': ['navigation', 2],
+  'bad-reduced-motion': ['reduced-motion', 1],
+  'bad-heavy': ['weight', null],
+};
+
+let tmp, results;
+before(async () => {
+  tmp = await mkdtemp(join(tmpdir(), 'designer-check-'));
+  // bad-heavy is built here: committing 3 MB to the repo would be the real defect.
+  const heavy = join(tmp, 'bad-heavy');
+  await cp(join(F, 'mini'), heavy, { recursive: true });
+  await writeFile(join(heavy, 'clip.bin'), Buffer.alloc(3 * 1024 * 1024 + 1));
+  const dirs = { mini: join(F, 'mini'), 'bad-heavy': heavy };
+  for (const name of Object.keys(BAD)) dirs[name] ??= join(F, name);
+  const names = Object.keys(dirs);
+  const out = await Promise.all(names.map((n) => check(dirs[n])));
+  results = Object.fromEntries(names.map((n, i) => [n, out[i]]));
+});
+after(() => rm(tmp, { recursive: true, force: true }));
+
+test('mini passes every check', (t) => {
+  const r = results.mini;
+  t.diagnostic(`gpu: ${r.gpu}, frameMs: ${r.frameMs.toFixed(1)}`);
+  assert.deepEqual(r.failures, []);
+  assert.equal(r.passed, true);
+  assert.ok(['hardware', 'software'].includes(r.gpu));
+  assert.ok(r.frameMs > 0);
+});
+
+for (const [name, [id, slide]] of Object.entries(BAD)) {
+  test(`${name} fails only ${id}${slide ? ` on slide ${slide}` : ''}`, () => {
+    const r = results[name];
+    assert.equal(r.passed, false);
+    assert.ok(r.failures.length > 0);
+    assert.deepEqual([...new Set(r.failures.map((f) => `${f.check}@${f.slide}`))], [`${id}@${slide}`], JSON.stringify(r.failures));
+  });
+}
+
+test('overflow catches both the long word and the clipped accent', () => {
+  const details = results['bad-overflow'].failures.map((f) => f.detail).join('\n');
+  assert.match(details, /anticonstitutionnellement/);
+  assert.match(details, /É/);
+});
+
+test('fpsVerdict: hardware needs 50 fps, software only compares with the baseline', () => {
+  assert.equal(fpsVerdict({ gpu: 'hardware', frameMs: 16.7 }), null);
+  assert.match(fpsVerdict({ gpu: 'hardware', frameMs: 25 }), /40 fps/);
+  assert.equal(fpsVerdict({ gpu: 'software', frameMs: 80 }), null);
+  assert.equal(fpsVerdict({ gpu: 'software', frameMs: 24, baselineFrameMs: 20 }), null);
+  assert.match(fpsVerdict({ gpu: 'software', frameMs: 24.1, baselineFrameMs: 20 }), /1\.2/);
+});
+
+test('contrast: WCAG ratios, large-text threshold, alpha compositing', () => {
+  assert.equal(contrastRatio([0, 0, 0], [255, 255, 255]).toFixed(1), '21.0');
+  assert.equal(contrastRatio([0x44, 0x44, 0x44], [0x11, 0x11, 0x11]) < 3, true);
+  assert.equal(minRatio(24, 400), 4.5);
+  assert.equal(minRatio(24, 700), 3);
+  assert.equal(minRatio(32, 400), 3);
+  // half-transparent white text on black = mid grey
+  const r = textContrast([255, 255, 255, 0.5], [[0, 0, 0, 1]]);
+  assert.ok(r > 5 && r < 6, String(r));
+  // a translucent layer over white: composited before comparing
+  assert.equal(textContrast([0, 0, 0, 1], [[0, 0, 0, 0.5]]).toFixed(1), textContrast([0, 0, 0, 1], [[127.5, 127.5, 127.5, 1]]).toFixed(1));
+});
+
+test('deckBytes ignores fonts', async () => {
+  const dir = join(tmp, 'fonts');
+  await cp(join(F, 'mini'), dir, { recursive: true });
+  const base = await deckBytes(dir);
+  await writeFile(join(dir, 'big.woff2'), Buffer.alloc(4 * 1024 * 1024));
+  assert.equal(await deckBytes(dir), base);
+});
+
+test('CLI prints JSON and exits 1 on failure (software fps against a 1 ms baseline)', async () => {
+  const run = promisify(execFile);
+  const { code, stdout } = await run('node', ['skill/designer/scripts/check.mjs', join(F, 'mini'), '--baseline-frame-ms', '1'])
+    .then((r) => ({ code: 0, stdout: r.stdout }), (e) => e);
+  const out = JSON.parse(stdout);
+  if (out.gpu === 'hardware') return; // the baseline only applies to software rendering
+  assert.equal(code, 1);
+  assert.deepEqual(out.failures.map((f) => f.check), ['fps']);
+});

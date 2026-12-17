@@ -1,0 +1,309 @@
+// Blocking checks (SPEC §9): node check.mjs <deckDir> [--baseline-frame-ms N]
+// Prints { passed, gpu, frameMs, failures: [{ check, slide, detail }], skipped } and exits 1 on any failure.
+import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { exportDeck } from './export.mjs';
+import { minRatio, textContrast } from './lib/contrast.mjs';
+import { openDeck } from './lib/serve-deck.mjs';
+
+const MAX_BYTES = 3 * 1024 * 1024;
+const FONT = /\.(woff2?|ttf|otf)$/i;
+const ALLOWED_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']); // allowed by the artifact platform
+const SOFTWARE_GL = /SwiftShader|llvmpipe|softpipe/i;
+
+// Bytes of every file in the deck folder, fonts excluded.
+export async function deckBytes(dir) {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+  const files = entries.filter((e) => e.isFile() && !FONT.test(e.name));
+  const sizes = await Promise.all(files.map((e) => stat(join(e.parentPath, e.name)).then((s) => s.size)));
+  return sizes.reduce((a, b) => a + b, 0);
+}
+
+// Hardware: median 50 fps. Software rendering is too slow to judge in absolute terms,
+// so it only fails when 20% slower than a baseline measured on the same machine.
+export function fpsVerdict({ gpu, frameMs, baselineFrameMs }) {
+  if (gpu === 'hardware') return frameMs > 20 ? `median ${Math.round(1000 / frameMs)} fps < 50` : null;
+  if (baselineFrameMs && frameMs > 1.2 * baselineFrameMs) {
+    return `frame ${frameMs.toFixed(1)} ms > 1.2 x baseline ${baselineFrameMs} ms (software GPU)`;
+  }
+  return null;
+}
+
+const median = (xs) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0;
+};
+
+// ---- In-page probes (serialised into the page by page.evaluate) ----------------------------
+
+// rAF intervals until no GSAP timeline or finite CSS animation runs (at least minMs, at most maxMs).
+function sampleFrames([minMs, maxMs]) {
+  const busy = () => __deck.timelines().some((t) => t.isActive())
+    || document.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime));
+  return new Promise((done) => {
+    const out = [];
+    let t0, last;
+    requestAnimationFrame(function frame(t) {
+      if (t0 === undefined) t0 = t; else out.push(t - last);
+      last = t;
+      if (t - t0 < maxMs && (t - t0 < minMs || busy())) requestAnimationFrame(frame);
+      else done(out);
+    });
+  });
+}
+
+// Every visible text element of the active slide: overflow, size, colours, opacity.
+function inspectSlide() {
+  const slide = document.querySelector('.slide.is-active');
+  const stageBox = document.querySelector('.stage').getBoundingClientRect();
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  ctx.canvas.width = ctx.canvas.height = 1;
+  const rgba = (c) => { // any CSS colour (oklch, color-mix...) -> sRGB
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = c;
+    ctx.fillRect(0, 0, 1, 1);
+    const d = ctx.getImageData(0, 0, 1, 1).data;
+    return [d[0], d[1], d[2], d[3] / 255];
+  };
+  const out = (r, box) => r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1;
+  const clips = (cs, axis) => cs[`overflow${axis}`] !== 'visible';
+  const ancestors = (el) => { const a = []; for (let e = el; e; e = e.parentElement) a.push(e); return a; };
+
+  const items = [];
+  for (const el of slide.querySelectorAll('*')) {
+    if (el.closest('aside.notes, script, style, template')) continue;
+    const texts = [...el.childNodes].filter((n) => n.nodeType === 3 && n.data.trim());
+    if (!texts.length || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const range = document.createRange();
+    const rects = texts.flatMap((n) => { range.selectNodeContents(n); return [...range.getClientRects()]; });
+    if (!rects.length) continue;
+    const r = {
+      left: Math.min(...rects.map((x) => x.left)), right: Math.max(...rects.map((x) => x.right)),
+      top: Math.min(...rects.map((x) => x.top)), bottom: Math.max(...rects.map((x) => x.bottom)),
+    };
+    const cs = getComputedStyle(el);
+    const text = texts.map((n) => n.data.trim()).join(' ').slice(0, 40);
+    const overflow = [];
+
+    // The box the text lays out in: inline elements belong to their block.
+    let box = el;
+    while (box !== slide && /^(inline|contents)$/.test(getComputedStyle(box).display)) box = box.parentElement;
+    const b = box.getBoundingClientRect();
+    if (r.left < b.left - 1 || r.right > b.right + 1) overflow.push('wider than its box');
+    const bcs = getComputedStyle(box);
+    if ((clips(bcs, 'X') && box.scrollWidth > box.clientWidth + 1) || (clips(bcs, 'Y') && box.scrollHeight > box.clientHeight + 1)) {
+      overflow.push('content larger than its clipping box');
+    }
+    // Clipped by any ancestor with overflow other than visible (the stage itself included).
+    for (const a of ancestors(el)) {
+      const acs = getComputedStyle(a), ab = a.getBoundingClientRect();
+      const lim = {
+        left: clips(acs, 'X') ? ab.left : -Infinity, right: clips(acs, 'X') ? ab.right : Infinity,
+        top: clips(acs, 'Y') ? ab.top : -Infinity, bottom: clips(acs, 'Y') ? ab.bottom : Infinity,
+      };
+      if (out(r, lim)) { overflow.push('clipped'); break; }
+    }
+    if (out(r, stageBox)) overflow.push('outside the 1920x1080 stage');
+
+    // Rendered font size in stage px (stage scale is 1 at 1920x1080; transforms included).
+    let scale = 1;
+    if (el instanceof SVGElement) { const m = el.getScreenCTM(); if (m) scale = Math.hypot(m.a, m.b); }
+    else if (box.offsetWidth) scale = box.getBoundingClientRect().width / box.offsetWidth;
+    const px = parseFloat(cs.fontSize) * scale;
+
+    // Background: what is painted under the text centre, topmost first.
+    let opacity = 1;
+    for (const a of ancestors(el)) opacity *= +getComputedStyle(a).opacity;
+    const fg = rgba(cs.color);
+    fg[3] *= opacity;
+    const x = Math.min(Math.max((r.left + r.right) / 2, 0), innerWidth - 1);
+    const y = Math.min(Math.max((r.top + r.bottom) / 2, 0), innerHeight - 1);
+    const hit = document.elementsFromPoint(x, y);
+    const stack = hit.includes(el) ? hit.slice(hit.indexOf(el)) : ancestors(el);
+    let layers = [];
+    for (const e of stack) {
+      const ecs = getComputedStyle(e);
+      if ((e !== el && /^(CANVAS|IMG|VIDEO|IFRAME|svg|OBJECT|EMBED)$/.test(e.tagName)) || ecs.backgroundImage !== 'none') { layers = null; break; }
+      const bg = rgba(ecs.backgroundColor);
+      if (bg[3] > 0) layers.push(bg);
+      if (bg[3] >= 1) break;
+    }
+    items.push({ text, overflow, px, weight: +cs.fontWeight || 400, fg, layers });
+  }
+  return items;
+}
+
+// Effective opacity and text of every text element (visible or not), by key.
+function opacities() {
+  const slide = document.querySelector('.slide.is-active');
+  const res = {};
+  for (const el of slide.querySelectorAll('*')) {
+    if (el.closest('aside.notes, script, style, template')) continue;
+    const text = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data.trim()).join(' ').trim();
+    if (!text) continue;
+    const parts = [];
+    for (let e = el; e !== slide; e = e.parentElement) {
+      parts.unshift(`${e.tagName}${[...e.parentElement.children].filter((s) => s.tagName === e.tagName).indexOf(e)}`);
+    }
+    let o = el.checkVisibility({ visibilityProperty: true }) ? 1 : 0;
+    for (let e = el; e && o; e = e.parentElement) o *= +getComputedStyle(e).opacity;
+    res[parts.join('>')] = { o, text: text.slice(0, 40) };
+  }
+  return res;
+}
+
+// ---- The check ------------------------------------------------------------------------------
+
+export async function check(deckDir, { baselineFrameMs } = {}) {
+  const failures = [];
+  const seen = new Set();
+  const fail = (check, slide, detail) => {
+    // An error repeats on every visit of its slide: keep the first sighting, from the slide-by-slide
+    // pass, where `slide` is exact (during keyboard walks it can lag one slide behind).
+    const k = check === 'console' ? `console|${detail}` : `${check}|${slide}|${detail}`;
+    if (!seen.has(k)) { seen.add(k); failures.push({ check, slide, detail }); }
+  };
+  const skipped = { contrast: 0 };
+  let current = null; // slide being exercised, for console attribution
+  let navErrors = null; // page errors collected during the navigation walk
+
+  const bytes = await deckBytes(deckDir);
+  if (bytes > MAX_BYTES) fail('weight', null, `${(bytes / 1048576).toFixed(2)} MB > 3 MB (fonts excluded)`);
+
+  const onPage = async (page) => {
+    page.on('console', (m) => { if (m.type() === 'error') fail('console', current, m.text().split('\n')[0]); });
+    page.on('pageerror', (e) => { fail('console', current, String(e)); navErrors?.push(String(e)); });
+    // External requests are recorded and answered empty, so the run stays offline and the
+    // stand-in does not also show up as a console error.
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      if (url.hostname === '127.0.0.1') return route.continue();
+      if (!ALLOWED_HOSTS.has(url.hostname)) fail('network', null, url.href);
+      const type = { stylesheet: 'text/css', script: 'text/javascript' }[route.request().resourceType()];
+      return route.fulfill({ status: 200, body: '', contentType: type, headers: { 'access-control-allow-origin': '*' } });
+    });
+  };
+
+  const { page, close } = await openDeck(deckDir, {}, { onPage, launchOptions: { args: ['--ignore-gpu-blocklist', '--enable-gpu'] } });
+  let gpu, frameMs;
+  try {
+    const renderer = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
+      if (!gl) return '';
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const name = gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return name;
+    });
+    gpu = renderer && !SOFTWARE_GL.test(renderer) ? 'hardware' : 'software';
+
+    // Pass 1, normal motion: play every animation, sample frames, inspect each resulting state.
+    const count = await page.evaluate(() => __deck.count());
+    const frames = [], finals = [], steps = [];
+    const inspect = async (n) => {
+      for (const it of await page.evaluate(inspectSlide)) {
+        const label = `"${it.text}"`;
+        for (const o of it.overflow) fail('overflow', n, `${label}: ${o}`);
+        if (it.px < 23.5) fail('text-size', n, `${label}: ${it.px.toFixed(1)}px < 24px`);
+        if (!it.layers) { skipped.contrast++; continue; }
+        const ratio = textContrast(it.fg, it.layers), min = minRatio(it.px, it.weight);
+        if (ratio < min) fail('contrast', n, `${label}: ${ratio.toFixed(2)}:1 < ${min}:1`);
+      }
+    };
+    for (let n = 1; n <= count; n++) {
+      current = n;
+      await page.evaluate((n) => __deck.goTo(n), n);
+      frames.push(...await page.evaluate(sampleFrames, [300, 5000]));
+      await inspect(n);
+      steps[n] = (await page.evaluate(() => __deck.info())).steps;
+      for (let s = 1; s <= steps[n]; s++) {
+        await page.keyboard.press('ArrowRight');
+        // A broken keyboard is the navigation check's business: still inspect the right state.
+        if ((await page.evaluate(() => __deck.info())).step !== s) await page.evaluate(([n, s]) => __deck.goTo(n, s), [n, s]);
+        frames.push(...await page.evaluate(sampleFrames, [0, 5000]));
+        await inspect(n);
+      }
+      await page.evaluate(() => __deck.finish());
+      finals[n] = await page.evaluate(opacities);
+    }
+    frameMs = median(frames);
+    const slow = fpsVerdict({ gpu, frameMs, baselineFrameMs });
+    if (slow) fail('fps', null, slow);
+
+    // Navigation: forward with ArrowRight through every slide and step, then back to the start.
+    current = null;
+    navErrors = [];
+    const want = [];
+    for (let n = 1; n <= count; n++) for (let s = 0; s <= steps[n]; s++) want.push(`${n}:${s}`);
+    const walk = async (key) => {
+      const seen = [];
+      for (let i = 0; i < want.length + 5; i++) {
+        const { slide, step } = await page.evaluate(() => __deck.info());
+        current = slide;
+        if (seen.at(-1) === `${slide}:${step}`) break;
+        seen.push(`${slide}:${step}`);
+        await page.keyboard.press(key);
+      }
+      return seen;
+    };
+    await page.evaluate(() => __deck.goTo(1, 0));
+    const fwd = await walk('ArrowRight');
+    const back = await walk('ArrowLeft');
+    for (const [name, path, end] of [['forward', fwd, want.at(-1)], ['backward', back, want[0]]]) {
+      const missing = want.filter((k) => !path.includes(k));
+      if (missing.length || path.at(-1) !== end) {
+        fail('navigation', +path.at(-1).split(':')[0], `${name} walk stopped at ${path.at(-1)}, never reached ${missing.join(', ') || end}`);
+      }
+    }
+    for (const e of navErrors) fail('navigation', null, `page error while navigating: ${e}`);
+    navErrors = null;
+
+    // Pass 2, reduced motion: each slide must open with everything visible in its final state.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    current = null;
+    await page.reload();
+    await page.waitForFunction(() => window.__deck, null, { timeout: 10000 });
+    for (let n = 1; n <= count; n++) {
+      current = n;
+      await page.evaluate((n) => __deck.goTo(n), n);
+      const got = await page.evaluate(opacities);
+      for (const [k, { o, text }] of Object.entries(finals[n])) {
+        const g = got[k]?.o ?? 0;
+        if (o > 0.01 && g < o - 0.01) fail('reduced-motion', n, `"${text}": opacity ${g.toFixed(2)} instead of ${o.toFixed(2)}`);
+      }
+    }
+    current = null;
+  } finally {
+    await close();
+  }
+
+  const tmp = await mkdtemp(join(tmpdir(), 'designer-check-'));
+  try {
+    const pdf = join(tmp, 'deck.pdf');
+    await exportDeck(deckDir, { pdf });
+    if (!(await stat(pdf)).size) fail('export', null, 'empty PDF');
+  } catch (e) {
+    fail('export', null, String(e.message || e));
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+
+  return { passed: !failures.length, gpu, frameMs, failures, skipped };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { values, positionals } = (await import('node:util')).parseArgs({
+    allowPositionals: true,
+    options: { 'baseline-frame-ms': { type: 'string' } },
+  });
+  if (!positionals[0]) {
+    console.error('usage: node check.mjs <deckDir> [--baseline-frame-ms N]');
+    process.exit(1);
+  }
+  const baseline = values['baseline-frame-ms'];
+  const res = await check(resolve(positionals[0]), { baselineFrameMs: baseline === undefined ? undefined : +baseline });
+  console.log(JSON.stringify(res, null, 2));
+  process.exit(res.passed ? 0 : 1);
+}

@@ -1,0 +1,6 @@
+.stage { background: #111; color: #fff; font: 64px/1.2 sans-serif; }
+.slide { padding: 120px; box-sizing: border-box; }
+#p1, #p2 { opacity: 0; }
+/* defect: a CSS reveal that ignores prefers-reduced-motion, so the subtitle opens invisible */
+#sub { font-size: 48px; animation: rise 0.6s 2s both; }
+@keyframes rise { from { opacity: 0; } }

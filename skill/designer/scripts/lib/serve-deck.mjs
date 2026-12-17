@@ -22,8 +22,8 @@ async function find(roots, path) {
 }
 
 // Opens the deck in a 1920x1080 page (stage scale = 1) and waits for window.__deck.
-// Returns { page, close }.
-export async function openDeck(deckDir, pageOpts = {}) {
+// Returns { page, close }. onPage(page) runs before navigation, to attach listeners/routes.
+export async function openDeck(deckDir, pageOpts = {}, { onPage, launchOptions } = {}) {
   const root = resolve(deckDir);
   const server = createServer(async (req, res) => {
     let path;
@@ -37,8 +37,9 @@ export async function openDeck(deckDir, pageOpts = {}) {
   let browser;
   const close = async () => { await browser?.close(); await new Promise((ok) => server.close(ok)); };
   try {
-    browser = await chromium.launch();
+    browser = await chromium.launch(launchOptions);
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, ...pageOpts });
+    await onPage?.(page);
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.waitForFunction(() => window.__deck, null, { timeout: 10000 });
     return { page, close };

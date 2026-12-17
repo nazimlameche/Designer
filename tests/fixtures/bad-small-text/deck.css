@@ -1,0 +1,4 @@
+.stage { background: #111; color: #fff; font: 64px/1.2 sans-serif; }
+.slide { padding: 120px; box-sizing: border-box; }
+.source { font-size: 16px; }
+#p1, #p2 { opacity: 0; }
