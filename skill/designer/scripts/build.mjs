@@ -77,7 +77,7 @@ export async function build(deckDir, outFile) {
     const file = isLocal(ref) && (await locate(ref, deckDir));
     if (!file) return all;
     const rest = attrs.replace(/\s*\bsrc=["'][^"']+["']/i, '');
-    return `<script${rest}>\n${(await readFile(file, 'utf8')).replace(/<\/script/gi, '<\\/script')}\n</script>`;
+    return `<script${rest}>\n${(await readFile(file, 'utf8')).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')}\n</script>`;
   });
 
   await writeFile(outFile, html);

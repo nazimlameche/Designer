@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -39,6 +39,21 @@ test('single file is self-contained', async () => {
   await page.keyboard.press('End');
   await page.waitForTimeout(800);
   assert.equal((await page.evaluate(() => __deck.info())).slide, 3);
+  // initThree swallows import failures (falls back to still()), so check the importmap directly
+  assert.equal(await page.evaluate(() => import('three').then((m) => !!m.WebGLRenderer)), true);
   assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('inlined script survives </script> and <!-- sequences', async () => {
+  const dir = join(tmp, 'tricky');
+  await mkdir(dir);
+  await writeFile(join(dir, 'index.html'), '<!DOCTYPE html><html><body><script src="x.js"></script></body></html>');
+  await writeFile(join(dir, 'x.js'), 'window.__s = "</script><!--";');
+  const out = join(tmp, 'tricky.html');
+  await build(dir, out);
+  const page = await browser.newPage();
+  await page.goto(pathToFileURL(out).href);
+  assert.equal(await page.evaluate(() => window.__s), '</script><!--');
   await page.close();
 });
