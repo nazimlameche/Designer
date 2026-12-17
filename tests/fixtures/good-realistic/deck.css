@@ -19,3 +19,5 @@
 .kpi { display: flex; flex-direction: column; }
 .num { font-size: 200px; line-height: 1; }
 .lab { font-size: 36px; color: #9aa; }
+/* regression guard: uppercase via text-transform inside a line mask, tight line-height */
+.caps { font-size: 160px; line-height: 0.9; margin: 0; font-weight: 700; text-transform: uppercase; }

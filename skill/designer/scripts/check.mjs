@@ -104,8 +104,11 @@ function inspectSlide() {
 
     // Range rects span the font's whole ascent+descent, taller than the line box when
     // line-height < ~1.15: shrink them vertically to the glyphs' real ink before judging clipping.
-    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    const m = ctx.measureText(full);
+    // Measure the glyphs as rendered: text-transform and small-caps change the letters.
+    const shown = { uppercase: full.toUpperCase(), lowercase: full.toLowerCase(),
+      capitalize: full.replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase()) }[cs.textTransform] ?? full;
+    ctx.font = `${cs.fontStyle} ${cs.fontVariantCaps === 'normal' ? '' : 'small-caps'} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const m = ctx.measureText(shown);
     const k = px / parseFloat(cs.fontSize) || 1;
     const insetTop = Math.max(0, m.fontBoundingBoxAscent - m.actualBoundingBoxAscent) * k;
     const insetBottom = Math.max(0, m.fontBoundingBoxDescent - m.actualBoundingBoxDescent) * k;
