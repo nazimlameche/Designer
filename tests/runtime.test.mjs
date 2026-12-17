@@ -84,6 +84,7 @@ test('reduced motion shows final state', async () => {
   await page.evaluate(() => __deck.goTo(2));
   assert.equal(await page.$eval('#p2', (e) => getComputedStyle(e).opacity), '1');
   assert.equal((await info(page)).step, 2);
+  assert.equal(await page.$eval('#points', (e) => e.getAnimations().length), 0, 'no fade');
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -119,5 +120,17 @@ test('finish() plays all steps to their end state', async () => {
   assert.equal(await page.$eval('#p1', (e) => getComputedStyle(e).opacity), '1');
   assert.equal(await page.$eval('#p2', (e) => getComputedStyle(e).opacity), '1');
   assert.equal(await page.evaluate(() => __deck.count()), 3);
+  await page.close();
+});
+
+test('lost webgl context falls back to still', async () => {
+  const { page, errors } = await open();
+  await page.evaluate(() => __deck.goTo(3));
+  await page.evaluate(() => document.querySelector('canvas.deck-three')
+    .getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+  await page.waitForFunction(() => !document.querySelector('canvas.deck-three'), null, { timeout: 2000 });
+  assert.equal(await page.locator('#scene .still').isVisible(), true);
+  await page.evaluate(() => __deck.goTo(1));
+  assert.deepEqual(errors, []);
   await page.close();
 });

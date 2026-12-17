@@ -42,8 +42,12 @@
 
   // ---- Three.js ----------------------------------------------------------
 
+  let hasGL; // probed once: each probe costs a WebGL context
   function webgl() {
-    try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
+    if (hasGL === undefined) {
+      try { hasGL = !!document.createElement('canvas').getContext('webgl2'); } catch { hasGL = false; }
+    }
+    return hasGL;
   }
 
   async function initThree(c, d) {
@@ -60,17 +64,22 @@
     renderer.setPixelRatio(1); // ponytail: stage is 1920x1080 then CSS-scaled; raise for >1080p screens if blurry
     renderer.setSize(W, H, false);
     renderer.domElement.className = 'deck-three';
-    const lost = (e) => { e.preventDefault(); fallback(); };
-    renderer.domElement.addEventListener('webglcontextlost', lost);
     c.el.prepend(renderer.domElement);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 100);
     camera.position.z = 5;
     const render = () => renderer.render(scene, camera);
     gsap.ticker.add(render);
+    const lost = () => {
+      gsap.ticker.remove(render);
+      renderer.domElement.remove();
+      fallback();
+    };
+    renderer.domElement.addEventListener('webglcontextlost', lost);
     c.three = { renderer, scene, camera, THREE };
     c.disposeThree = () => {
       gsap.ticker.remove(render);
+      [scene.background, scene.environment].forEach((t) => t?.isTexture && t.dispose());
       scene.traverse((o) => {
         o.geometry?.dispose();
         [].concat(o.material || []).forEach((m) => {
