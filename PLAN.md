@@ -321,6 +321,14 @@ Décisions de l'utilisateur :
 - tous les faits et chiffres conservés à l'identique ;
 - une direction artistique nouvelle, sans rien imposer.
 
+**Ambition (exigence de l'utilisateur)** : la houle 3D de la démo est un plancher, pas un plafond. Le skill doit exploiter tout ce que la pile permet :
+- GSAP : SplitText, Flip, morphing de tracés, timelines imbriquées, scroll-free scrubbing ;
+- Three.js : shaders, particules, instancing, caméras chorégraphiées, transitions entre scènes ;
+- SVG : tracés animés, masques, filtres ;
+- CSS 3D.
+
+Les références du skill (Task 9) donnent pour chaque technique : quand elle sert le propos, un exemple complet, et son coût de performance. Le juge note l'ambition maîtrisée, pas l'effet gratuit.
+
 Ordre d'exécution : Task 15, puis 14, 7, 9 (version ajustée, voir ci-dessous), puis 16. Les tâches 8 et 10 à 13 viennent ensuite.
 
 **Ajustements de la Task 9 :**
