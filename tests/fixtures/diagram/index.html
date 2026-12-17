@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schémas animés</title>
+  <link rel="stylesheet" href="runtime/deck.css">
+  <link rel="stylesheet" href="deck.css">
+</head>
+<body>
+  <div class="deck">
+    <div class="stage">
+
+      <section class="slide" id="archi">
+        <h2 class="title">Une plateforme, quatre pays</h2>
+        <div class="arch">
+          <div class="countries">
+            <div class="node country" data-node="fr">France</div>
+            <div class="node country" data-node="be">Belgique</div>
+            <div class="node country" data-node="ch">Suisse</div>
+            <div class="node country" data-node="ma">Maroc</div>
+          </div>
+          <div class="layers">
+            <div class="node layer key" data-node="use"><b>Usages</b><span>Tableaux de bord, IA, partage</span></div>
+            <div class="node layer" data-node="data"><b>Données</b><span>Modèle commun, qualité, catalogue</span></div>
+            <div class="node layer" data-node="base"><b>Socle</b><span>Cloud, sécurité, identités</span></div>
+          </div>
+        </div>
+        <aside class="notes">Le socle d'abord, puis chaque pays se branche.</aside>
+      </section>
+
+      <section class="slide" id="pipeline">
+        <h2 class="title">Du système source à l'usage</h2>
+        <div class="flow">
+          <div class="node" data-node="src" style="grid-area: src"><b>Sources</b><span>ERP, CRM</span></div>
+          <div class="node" data-node="ing" style="grid-area: ing"><b>Ingestion</b><span>Connecteurs</span></div>
+          <div class="node key" data-node="lake" style="grid-area: lake"><b>Lakehouse</b><span>Modèle commun</span></div>
+          <div class="node" data-node="bi" style="grid-area: bi"><b>Pilotage</b><span>Tableaux de bord</span></div>
+          <div class="node" data-node="ml" style="grid-area: ml"><b>Modèles</b><span>Prévisions</span></div>
+        </div>
+        <aside class="notes">Clic 1 : on isole la valeur produite. Clic 2 : la boucle de retour.</aside>
+      </section>
+
+      <section class="slide" id="cycle">
+        <div class="cycle-text">
+          <h2 class="title">Une boucle, pas un projet</h2>
+          <p class="lead">Chaque trimestre, la plateforme apprend de ses usages.</p>
+        </div>
+        <div class="cycle">
+          <div class="node" data-node="measure" style="left: 50%; top: 0">Mesurer</div>
+          <div class="node" data-node="analyse" style="left: 100%; top: 50%">Analyser</div>
+          <div class="node" data-node="decide" style="left: 50%; top: 100%">Décider</div>
+          <div class="node" data-node="act" style="left: 0; top: 50%">Agir</div>
+        </div>
+        <aside class="notes">Le cycle se trace dans l'ordre, puis tourne.</aside>
+      </section>
+
+    </div>
+  </div>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="runtime/deck.js"></script>
+  <script src="runtime/diagram.js"></script>
+  <script src="slides.js"></script>
+</body>
+</html>

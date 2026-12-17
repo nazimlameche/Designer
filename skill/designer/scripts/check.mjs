@@ -152,7 +152,9 @@ function inspectSlide() {
       if (bg[3] > 0) layers.push(bg);
       if (bg[3] >= 1) break;
     }
-    items.push({ text, overflow, px, weight: +cs.fontWeight || 400, fg, layers });
+    // Context dimmed on purpose by Diagram focus() is not the text being read: no contrast verdict.
+    const dimmed = ancestors(el).some((a) => a.matches('[data-node], .dg-label') && +getComputedStyle(a).opacity < 1);
+    items.push({ text, overflow, px, weight: +cs.fontWeight || 400, fg, layers: dimmed ? null : layers });
   }
   return items;
 }

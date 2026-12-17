@@ -75,11 +75,27 @@
       </section>
       -->
 
+      <!-- Layout: diagram. Nodes are plain HTML with data-node="id", laid out with CSS (grid,
+           flex, absolute); edges, labels and flows are declared in slides.js (Diagram.create).
+           A node revealed in a later step gets class "dg-later" (hidden until then).
+      <section class="slide l-diagram" id="diagram">
+        <h2 class="title">Ce que le schéma démontre</h2>
+        <div class="diagram">
+          <div class="node" data-node="a"><b>[Bloc A]</b><span>[rôle]</span></div>
+          <div class="node" data-node="b"><b>[Bloc B]</b><span>[rôle]</span></div>
+          <div class="node dg-later" data-node="c"><b>[Bloc C]</b><span>[rôle]</span></div>
+        </div>
+        <footer class="foot"><span>Titre du deck</span></footer>
+        <aside class="notes">…</aside>
+      </section>
+      -->
+
     </div>
   </div>
   <script src="vendor/gsap.min.js"></script>
   <script src="vendor/SplitText.min.js"></script>
   <script src="runtime/deck.js"></script>
+  <script src="runtime/diagram.js"></script>
   <script src="slides.js"></script>
 </body>
 </html>

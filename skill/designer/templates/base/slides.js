@@ -35,3 +35,23 @@ Deck.slide('scene', {
   still(ctx) { ctx.el.querySelector('.still').hidden = false; },
 });
 */
+
+/* Diagram slide: edges drawn under the HTML nodes. Contract: runtime/diagram.js header.
+Deck.slide('diagram', {
+  enter(tl, ctx) {
+    const d = (ctx.diagram = Diagram.create(ctx.el, {
+      edges: [
+        { id: 'ab', from: 'a', to: 'b', label: '[flux]' },
+        { id: 'bc', from: 'b', to: 'c', route: 'orthogonal' },
+      ],
+    }));
+    d.reveal(tl, ['a', 'b']);
+    d.draw(tl, ['ab'], { at: '-=0.2' });
+    ctx.loop(d.flow('ab'));
+  },
+  steps: [
+    (tl, ctx) => { ctx.diagram.reveal(tl, ['c'], { from: 'scale' }); ctx.diagram.draw(tl, ['bc']); },
+    (tl, ctx) => ctx.diagram.focus(tl, ['b', 'bc', 'c']),
+  ],
+});
+*/
