@@ -16,6 +16,7 @@ const BAD = {
   'bad-overflow': ['overflow', 2],
   'bad-small-text': ['text-size', 1],
   'bad-contrast': ['contrast', 1],
+  'bad-contrast-svg': ['contrast', 1],
   'bad-nav': ['navigation', 2],
   'bad-reduced-motion': ['reduced-motion', 1],
   'bad-heavy': ['weight', null],
@@ -28,7 +29,7 @@ before(async () => {
   const heavy = join(tmp, 'bad-heavy');
   await cp(join(F, 'mini'), heavy, { recursive: true });
   await writeFile(join(heavy, 'clip.bin'), Buffer.alloc(3 * 1024 * 1024 + 1));
-  const dirs = { mini: join(F, 'mini'), 'bad-heavy': heavy };
+  const dirs = { mini: join(F, 'mini'), 'good-realistic': join(F, 'good-realistic'), 'bad-heavy': heavy };
   for (const name of Object.keys(BAD)) dirs[name] ??= join(F, name);
   const names = Object.keys(dirs);
   const out = await Promise.all(names.map((n) => check(dirs[n])));
@@ -43,6 +44,14 @@ test('mini passes every check', (t) => {
   assert.equal(r.passed, true);
   assert.ok(['hardware', 'software'].includes(r.gpu));
   assert.ok(r.frameMs > 0);
+});
+
+// A visually clean 7-slide deck: SplitText line masks, clipped cards with a glow blob, SVG chart
+// labels near the top edge, rotated side label, reveal mask, Google Fonts. Must pass as-is.
+test('good-realistic passes every check, SVG labels included in contrast', () => {
+  const r = results['good-realistic'];
+  assert.deepEqual(r.failures, []);
+  assert.equal(r.skipped.contrast, 0);
 });
 
 for (const [name, [id, slide]] of Object.entries(BAD)) {

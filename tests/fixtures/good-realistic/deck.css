@@ -1,0 +1,21 @@
+/* Adapted from a reviewer deck: .split and .mask had line-height 1, which cut the q/p descenders
+   at the mask edge (10 px, visible in screenshots); the check rightly flagged it. */
+.stage { background: #0e0f13; color: #f2f2f2; font: 400 32px/1.5 Inter, sans-serif; }
+.slide { padding: 120px 160px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; }
+.hero { font-size: 180px; line-height: 0.95; letter-spacing: -0.03em; margin: 0; font-weight: 700; }
+.lead { font-size: 40px; color: #b8bcc6; }
+.split { font-size: 140px; line-height: 1.2; margin: 0; font-weight: 700; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.card { position: relative; overflow: hidden; border-radius: 24px; background: #1b1e26; padding: 48px; font-size: 32px; line-height: 1.4; }
+.card::after { content: ''; position: absolute; right: -80px; bottom: -80px; width: 240px; height: 240px; border-radius: 50%; background: rgba(80,160,255,.15); }
+.card h3 { font-size: 48px; margin: 0 0 16px; }
+.chart { width: 1500px; height: 750px; display: block; }
+.chart text { fill: #ddd; font-size: 14px; }
+.side { position: absolute; left: 40px; top: 50%; font-size: 28px; transform: rotate(-90deg); transform-origin: left top; color: #aaa; }
+.t { font-size: 96px; margin: 0; }
+.mask { overflow: hidden; font-size: 150px; line-height: 1.2; margin: 0; }
+.mask .in { display: inline-block; }
+.row { display: flex; gap: 120px; }
+.kpi { display: flex; flex-direction: column; }
+.num { font-size: 200px; line-height: 1; }
+.lab { font-size: 36px; color: #9aa; }

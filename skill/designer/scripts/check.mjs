@@ -40,7 +40,9 @@ const median = (xs) => {
 
 // rAF intervals until no GSAP timeline or finite CSS animation runs (at least minMs, at most maxMs).
 function sampleFrames([minMs, maxMs]) {
-  const busy = () => __deck.timelines().some((t) => t.isActive())
+  // Infinitely repeating tweens (ambient loops) never settle: they don't count as busy.
+  const busy = () => __deck.timelines().some((t) => t.isActive()
+    && (t.totalDuration() < 1e5 ? true : t.getChildren(true, true, true).some((c) => c.isActive() && c.totalDuration() < 1e5)))
     || document.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime));
   return new Promise((done) => {
     const out = [];
@@ -70,6 +72,15 @@ function inspectSlide() {
   const out = (r, box) => r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1;
   const clips = (cs, axis) => cs[`overflow${axis}`] !== 'visible';
   const ancestors = (el) => { const a = []; for (let e = el; e; e = e.parentElement) a.push(e); return a; };
+  // Paint of an SVG element (its fill) or the CSS colour, null for gradients/patterns.
+  const paint = (e, ecs) => {
+    if (!(e instanceof SVGElement)) return rgba(ecs.color);
+    if (ecs.fill === 'none') return [0, 0, 0, 0];
+    if (ecs.fill.startsWith('url')) return null;
+    const c = rgba(ecs.fill);
+    c[3] *= +ecs.fillOpacity;
+    return c;
+  };
 
   const items = [];
   for (const el of slide.querySelectorAll('*')) {
@@ -79,23 +90,35 @@ function inspectSlide() {
     const range = document.createRange();
     const rects = texts.flatMap((n) => { range.selectNodeContents(n); return [...range.getClientRects()]; });
     if (!rects.length) continue;
+    const cs = getComputedStyle(el);
+    const full = texts.map((n) => n.data.trim()).join(' ');
+    const text = full.slice(0, 40);
+    const overflow = [];
+
+    // Rendered font size in stage px: font-size times the scale of every ancestor transform
+    // (rotation-proof; stage scale is 1 at 1920x1080). SVG adds its viewBox scale via getScreenCTM.
+    let scale = 1;
+    if (el instanceof SVGElement) { const m = el.getScreenCTM(); if (m) scale = Math.hypot(m.a, m.b); }
+    else for (const a of ancestors(el)) { const m = new DOMMatrix(getComputedStyle(a).transform); scale *= Math.hypot(m.a, m.b); }
+    const px = parseFloat(cs.fontSize) * scale;
+
+    // Range rects span the font's whole ascent+descent, taller than the line box when
+    // line-height < ~1.15: shrink them vertically to the glyphs' real ink before judging clipping.
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const m = ctx.measureText(full);
+    const k = px / parseFloat(cs.fontSize) || 1;
+    const insetTop = Math.max(0, m.fontBoundingBoxAscent - m.actualBoundingBoxAscent) * k;
+    const insetBottom = Math.max(0, m.fontBoundingBoxDescent - m.actualBoundingBoxDescent) * k;
     const r = {
       left: Math.min(...rects.map((x) => x.left)), right: Math.max(...rects.map((x) => x.right)),
-      top: Math.min(...rects.map((x) => x.top)), bottom: Math.max(...rects.map((x) => x.bottom)),
+      top: Math.min(...rects.map((x) => x.top)) + insetTop, bottom: Math.max(...rects.map((x) => x.bottom)) - insetBottom,
     };
-    const cs = getComputedStyle(el);
-    const text = texts.map((n) => n.data.trim()).join(' ').slice(0, 40);
-    const overflow = [];
 
     // The box the text lays out in: inline elements belong to their block.
     let box = el;
     while (box !== slide && /^(inline|contents)$/.test(getComputedStyle(box).display)) box = box.parentElement;
     const b = box.getBoundingClientRect();
     if (r.left < b.left - 1 || r.right > b.right + 1) overflow.push('wider than its box');
-    const bcs = getComputedStyle(box);
-    if ((clips(bcs, 'X') && box.scrollWidth > box.clientWidth + 1) || (clips(bcs, 'Y') && box.scrollHeight > box.clientHeight + 1)) {
-      overflow.push('content larger than its clipping box');
-    }
     // Clipped by any ancestor with overflow other than visible (the stage itself included).
     for (const a of ancestors(el)) {
       const acs = getComputedStyle(a), ab = a.getBoundingClientRect();
@@ -107,26 +130,22 @@ function inspectSlide() {
     }
     if (out(r, stageBox)) overflow.push('outside the 1920x1080 stage');
 
-    // Rendered font size in stage px (stage scale is 1 at 1920x1080; transforms included).
-    let scale = 1;
-    if (el instanceof SVGElement) { const m = el.getScreenCTM(); if (m) scale = Math.hypot(m.a, m.b); }
-    else if (box.offsetWidth) scale = box.getBoundingClientRect().width / box.offsetWidth;
-    const px = parseFloat(cs.fontSize) * scale;
-
     // Background: what is painted under the text centre, topmost first.
     let opacity = 1;
     for (const a of ancestors(el)) opacity *= +getComputedStyle(a).opacity;
-    const fg = rgba(cs.color);
-    fg[3] *= opacity;
+    const fg = paint(el, cs);
+    if (fg) fg[3] *= opacity;
     const x = Math.min(Math.max((r.left + r.right) / 2, 0), innerWidth - 1);
     const y = Math.min(Math.max((r.top + r.bottom) / 2, 0), innerHeight - 1);
     const hit = document.elementsFromPoint(x, y);
     const stack = hit.includes(el) ? hit.slice(hit.indexOf(el)) : ancestors(el);
-    let layers = [];
-    for (const e of stack) {
+    // An <svg> root is see-through; its shapes paint their fill.
+    let layers = fg && [];
+    for (const e of fg ? stack : []) {
       const ecs = getComputedStyle(e);
-      if ((e !== el && /^(CANVAS|IMG|VIDEO|IFRAME|svg|OBJECT|EMBED)$/.test(e.tagName)) || ecs.backgroundImage !== 'none') { layers = null; break; }
-      const bg = rgba(ecs.backgroundColor);
+      if ((e !== el && /^(CANVAS|IMG|VIDEO|IFRAME|OBJECT|EMBED|image|foreignObject)$/.test(e.tagName)) || ecs.backgroundImage !== 'none') { layers = null; break; }
+      const bg = e !== el && e instanceof SVGGeometryElement ? paint(e, ecs) : rgba(ecs.backgroundColor);
+      if (!bg) { layers = null; break; }
       if (bg[3] > 0) layers.push(bg);
       if (bg[3] >= 1) break;
     }
@@ -168,27 +187,41 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
   const skipped = { contrast: 0 };
   let current = null; // slide being exercised, for console attribution
   let navErrors = null; // page errors collected during the navigation walk
+  let fontsOffline = false;
+  const allowed = (u) => { try { return ALLOWED_HOSTS.has(new URL(u).hostname); } catch { return false; } };
 
   const bytes = await deckBytes(deckDir);
   if (bytes > MAX_BYTES) fail('weight', null, `${(bytes / 1048576).toFixed(2)} MB > 3 MB (fonts excluded)`);
 
   const onPage = async (page) => {
-    page.on('console', (m) => { if (m.type() === 'error') fail('console', current, m.text().split('\n')[0]); });
+    page.on('console', (m) => {
+      if (m.type() === 'error' && !allowed(m.location().url)) fail('console', current, m.text().split('\n')[0]);
+    });
+    // Google Fonts load for real so text is measured in its real font. Offline, the run goes on
+    // with fallback fonts and says so.
+    page.on('requestfailed', (r) => { if (allowed(r.url())) fontsOffline = true; });
     page.on('pageerror', (e) => { fail('console', current, String(e)); navErrors?.push(String(e)); });
-    // External requests are recorded and answered empty, so the run stays offline and the
+    // Other external requests are recorded and answered empty, so the run stays offline and the
     // stand-in does not also show up as a console error.
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url());
-      if (url.hostname === '127.0.0.1') return route.continue();
-      if (!ALLOWED_HOSTS.has(url.hostname)) fail('network', null, url.href);
+      if (url.hostname === '127.0.0.1' || ALLOWED_HOSTS.has(url.hostname)) return route.continue();
+      fail('network', null, url.href);
       const type = { stylesheet: 'text/css', script: 'text/javascript' }[route.request().resourceType()];
       return route.fulfill({ status: 200, body: '', contentType: type, headers: { 'access-control-allow-origin': '*' } });
     });
   };
 
-  const { page, close } = await openDeck(deckDir, {}, { onPage, launchOptions: { args: ['--ignore-gpu-blocklist', '--enable-gpu'] } });
+  let page, close;
+  try {
+    ({ page, close } = await openDeck(deckDir, {}, { onPage, launchOptions: { args: ['--ignore-gpu-blocklist', '--enable-gpu'] } }));
+  } catch (e) {
+    fail('navigation', null, `deck did not start: ${String(e.message || e).split('\n')[0]}`);
+    return { passed: false, gpu: null, frameMs: 0, failures, skipped, fontsOffline };
+  }
   let gpu, frameMs;
   try {
+    await page.evaluate(() => document.fonts.ready);
     const renderer = await page.evaluate(() => {
       const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
       if (!gl) return '';
@@ -290,7 +323,7 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
     await rm(tmp, { recursive: true, force: true });
   }
 
-  return { passed: !failures.length, gpu, frameMs, failures, skipped };
+  return { passed: !failures.length, gpu, frameMs, failures, skipped, fontsOffline };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
