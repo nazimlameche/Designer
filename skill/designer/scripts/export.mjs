@@ -39,7 +39,7 @@ export async function exportDeck(deckDir, { pdf, pptx } = {}) {
       const notes = await notesOf(deckDir);
       shots.forEach(({ final }, i) => {
         const slide = deck.addSlide();
-        slide.addImage({ path: final, x: 0, y: 0, w: '100%', h: '100%' });
+        slide.addImage({ path: final, x: 0, y: 0, w: '100%', h: '100%', altText: `Slide ${i + 1}` });
         if (notes[i]) slide.addNotes(notes[i]);
       });
       await deck.writeFile({ fileName: pptx });

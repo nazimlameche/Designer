@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
@@ -32,6 +32,13 @@ function unzip(buf) {
   return files;
 }
 
+// Text of slide n's notes page, minus the slide-number field.
+function notesText(zip, n) {
+  const rels = zip[`ppt/slides/_rels/slide${n}.xml.rels`].toString();
+  const xml = zip['ppt/notesSlides/' + rels.match(/notesSlides\/(notesSlide\d+\.xml)/)[1]].toString();
+  return [...xml.replace(/<a:fld[\s\S]*?<\/a:fld>/g, '').matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1]).join('');
+}
+
 test('PDF: 3 pages of 1920x1080 pt', async () => {
   const out = join(tmp, 'a/b/mini.pdf'); // parent dirs are created
   await exportDeck(MINI, { pdf: out });
@@ -46,10 +53,20 @@ test('PPTX: 3 slides, slide 2 notes = aside text', async () => {
   const zip = unzip(await readFile(out));
   const slides = Object.keys(zip).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f));
   assert.equal(slides.length, 3);
-  const rels = zip['ppt/slides/_rels/slide2.xml.rels'].toString();
-  const notes = rels.match(/notesSlides\/(notesSlide\d+\.xml)/)[1];
-  const text = [...zip['ppt/notesSlides/' + notes].toString().replace(/<a:fld[\s\S]*?<\/a:fld>/g, '').matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1]).join('');
+  const text = notesText(zip, 2);
   assert.equal(text, 'Two reveals.');
+});
+
+test('PPTX: a slide without aside.notes gets empty notes', async () => {
+  const deck = join(tmp, 'nonotes');
+  await cp(MINI, deck, { recursive: true });
+  const html = (await readFile(join(deck, 'index.html'), 'utf8')).replace('<aside class="notes">Cover notes.</aside>', '');
+  await writeFile(join(deck, 'index.html'), html);
+  const out = join(tmp, 'nonotes.pptx');
+  await exportDeck(deck, { pptx: out });
+  const zip = unzip(await readFile(out));
+  assert.equal(notesText(zip, 1), ''); // pptxgenjs still emits a (blank) notes slide
+  assert.equal(notesText(zip, 2), 'Two reveals.');
 });
 
 test('capture: final PNGs 1920x1080, no frames by default', async () => {

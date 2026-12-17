@@ -26,16 +26,18 @@ async function find(roots, path) {
 export async function openDeck(deckDir, pageOpts = {}) {
   const root = resolve(deckDir);
   const server = createServer(async (req, res) => {
-    let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    let path;
+    try { path = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { return res.writeHead(400).end(); }
     if (path.endsWith('/')) path += 'index.html';
     const hit = await find(/^\/(runtime|vendor)\//.test(path) ? [root, SKILL] : [root], path);
     if (!hit) return res.writeHead(404).end();
     res.writeHead(200, { 'content-type': TYPES[extname(hit[0])] || 'application/octet-stream' }).end(hit[1]);
   });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-  const browser = await chromium.launch();
-  const close = async () => { await browser.close(); await new Promise((ok) => server.close(ok)); };
+  let browser;
+  const close = async () => { await browser?.close(); await new Promise((ok) => server.close(ok)); };
   try {
+    browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, ...pageOpts });
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.waitForFunction(() => window.__deck, null, { timeout: 10000 });
