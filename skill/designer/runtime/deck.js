@@ -2,7 +2,8 @@
  * Designer deck runtime. Classic script, load after vendor/gsap.min.js and before slides.js.
  *
  *   Deck.slide(id, { enter(tl, ctx), steps: [(tl, ctx) => {}], leave(ctx), still(ctx) })
- *   window.__deck = { goTo(n, step), finish(), count(), info() }   // slides are 1-indexed
+ *   window.__deck = { goTo(n, step), finish(), count(), info(), timelines() }   // slides are 1-indexed
+ *   timelines() -> the current slide's [enter, ...played steps] GSAP timelines (read-only, for capture)
  *
  * ctx = { el, reduced, three, useThree(), loop(tween) }
  *   useThree() -> Promise<{ renderer, scene, camera, THREE }>, created once per visit and
@@ -197,6 +198,7 @@
     },
     count: () => slides.length,
     info: () => ({ slide: cur + 1, step, steps: nSteps(), id: slides[cur].id }),
+    timelines: () => [...tls],
   };
 
   function start(data) {
