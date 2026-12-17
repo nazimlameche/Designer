@@ -30,15 +30,17 @@ Deck.slide('pipeline', {
       ],
     }));
     tl.from(ctx.el.querySelector('.title'), { y: 24, opacity: 0, duration: 0.6, ease });
-    d.reveal(tl, ['src', 'ing', 'lake', 'bi', 'ml'], { from: 'below', at: '-=0.3' });
-    d.draw(tl, ['e1', 'e2', 'e3', 'e4'], { at: '-=0.2' });
+    d.reveal(tl, ['src', 'ing', 'lake', 'bi'], { from: 'below', at: '-=0.3' });
+    d.draw(tl, ['e1', 'e2', 'e3'], { at: '-=0.2' });
     window.__flow = ctx.loop(d.flow('e2', { count: 3 }));
   },
   steps: [
-    (tl, ctx) => ctx.diagram.focus(tl, ['lake', 'e3', 'e4', 'bi', 'ml']),
+    (tl, ctx) => ctx.diagram.focus(tl, ['lake', 'e3', 'bi']),
+    (tl, ctx) => ctx.diagram.focus(tl, null), // must not show "ml" (class dg-later) early
     (tl, ctx) => {
-      ctx.diagram.focus(tl, null);
-      ctx.diagram.draw(tl, ['e5'], { duration: 1.1 });
+      ctx.diagram.reveal(tl, ['ml'], { from: 'scale' });
+      ctx.diagram.draw(tl, ['e4']);
+      ctx.diagram.draw(tl, ['e5'], { duration: 1.1, at: '-=0.2' });
     },
   ],
 });

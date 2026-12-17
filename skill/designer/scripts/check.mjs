@@ -134,8 +134,10 @@ function inspectSlide() {
     if (out(r, stageBox)) overflow.push('outside the 1920x1080 stage');
 
     // Background: what is painted under the text centre, topmost first.
+    // Diagram focus() dims context on purpose and marks it data-dg-dim="1": that text is judged
+    // as if undimmed. Any other opacity (an author's .muted { opacity: .6 }) counts.
     let opacity = 1;
-    for (const a of ancestors(el)) opacity *= +getComputedStyle(a).opacity;
+    for (const a of ancestors(el)) if (a.getAttribute('data-dg-dim') !== '1') opacity *= +getComputedStyle(a).opacity;
     const fg = paint(el, cs);
     if (fg) fg[3] *= opacity;
     const x = Math.min(Math.max((r.left + r.right) / 2, 0), innerWidth - 1);
@@ -152,11 +154,17 @@ function inspectSlide() {
       if (bg[3] > 0) layers.push(bg);
       if (bg[3] >= 1) break;
     }
-    // Context dimmed on purpose by Diagram focus() is not the text being read: no contrast verdict.
-    const dimmed = ancestors(el).some((a) => a.matches('[data-node], .dg-label') && +getComputedStyle(a).opacity < 1);
-    items.push({ text, overflow, px, weight: +cs.fontWeight || 400, fg, layers: dimmed ? null : layers });
+    items.push({ text, overflow, px, weight: +cs.fontWeight || 400, fg, layers });
   }
   return items;
+}
+
+// Ids of the active slide's Diagram edges whose stroke is not fully drawn.
+function undrawnEdges() {
+  const slide = document.querySelector('.slide.is-active');
+  return [...slide.querySelectorAll('.dg-path, .dg-mask')]
+    .filter((p) => parseFloat(getComputedStyle(p).strokeDashoffset) > 0.01)
+    .map((p) => p.closest('[data-edge-group]')?.dataset.edgeGroup);
 }
 
 // Effective opacity and text of every text element (visible or not), by key.
@@ -265,6 +273,8 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
       }
       await page.evaluate(() => __deck.finish());
       finals[n] = await page.evaluate(opacities);
+      // Diagram edges start undrawn: one never passed to draw() stays invisible.
+      for (const id of await page.evaluate(undrawnEdges)) fail('edges', n, `edge ${id} never drawn`);
     }
     frameMs = median(frames);
     const slow = fpsVerdict({ gpu, frameMs, baselineFrameMs });

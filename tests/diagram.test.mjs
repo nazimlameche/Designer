@@ -34,19 +34,25 @@ async function open(opts = {}) {
   return { page, errors };
 }
 
-// Every edge path of the active slide: its ends and the boxes of its two nodes, in slide coords.
+// Every edge path of the active slide: its ends and the boxes of its two nodes, in stage px.
+// Path ends go through getScreenCTM and boxes through getBoundingClientRect, both in client px,
+// then divided by the stage scale: this is right at any viewport, not only 1920x1080.
 const edges = (page) => page.evaluate(() => {
   const slide = document.querySelector('.slide.is-active');
-  const s = slide.getBoundingClientRect();
+  const s = slide.getBoundingClientRect(), k = s.width / 1920;
   const box = (id) => {
     const r = slide.querySelector(`[data-node="${id}"]`).getBoundingClientRect();
-    return { l: r.left - s.left, t: r.top - s.top, r: r.right - s.left, b: r.bottom - s.top };
+    return { l: (r.left - s.left) / k, t: (r.top - s.top) / k, r: (r.right - s.left) / k, b: (r.bottom - s.top) / k };
   };
   return [...slide.querySelectorAll('svg.dg-edges path[data-edge]')].map((p) => {
-    const a = p.getPointAtLength(0), z = p.getPointAtLength(p.getTotalLength());
+    const m = p.getScreenCTM();
+    const at = (l) => {
+      const q = new DOMPoint(p.getPointAtLength(l).x, p.getPointAtLength(l).y).matrixTransform(m);
+      return { x: (q.x - s.left) / k, y: (q.y - s.top) / k };
+    };
     return {
       id: p.dataset.edge, route: p.dataset.route, d: p.getAttribute('d'),
-      start: { x: a.x, y: a.y }, end: { x: z.x, y: z.y },
+      start: at(0), end: at(p.getTotalLength()),
       from: box(p.dataset.from), to: box(p.dataset.to),
     };
   });
@@ -59,8 +65,8 @@ function toBorder({ x, y }, { l, t, r, b }) {
   return Math.hypot(Math.max(l - x, 0, x - r), Math.max(t - y, 0, y - b));
 }
 
-test('create draws one path per edge, ends on the node borders', async () => {
-  const { page, errors } = await open();
+for (const viewport of [{ width: 1920, height: 1080 }, { width: 1100, height: 900 }]) test(`create draws one path per edge, ends on the node borders (${viewport.width}x${viewport.height})`, async () => {
+  const { page, errors } = await open({ viewport });
   for (const n of [1, 2, 3]) {
     await page.evaluate((n) => __deck.goTo(n), n);
     await page.evaluate(() => __deck.finish());
@@ -76,6 +82,44 @@ test('create draws one path per edge, ends on the node borders', async () => {
   await page.evaluate(() => __deck.goTo(1));
   assert.equal(await page.locator('.slide.is-active svg.dg-edges').count(), 1);
   assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('a node moved without resizing (late reflow) is followed when the draw starts', async () => {
+  const { page } = await open();
+  await page.evaluate(() => __deck.goTo(1));
+  // before the country edges start drawing: the title grows, the countries move down 120px
+  await page.evaluate(() => { document.querySelector('#archi .title').style.paddingTop = '120px'; });
+  await page.evaluate(() => __deck.finish());
+  for (const e of await edges(page)) {
+    assert.ok(toBorder(e.start, e.from) < 2 && toBorder(e.end, e.to) < 2, `${e.id} follows the moved node`);
+  }
+  await page.close();
+});
+
+test('misuse is loud: transformed nodes warn, hidden nodes throw, same-side routes go around', async () => {
+  const { page } = await open();
+  const warnings = [];
+  page.on('console', (m) => m.type() === 'warning' && warnings.push(m.text()));
+  await page.evaluate(() => __deck.goTo(2));
+  const res = await page.evaluate(() => {
+    const slide = document.querySelector('#pipeline');
+    const src = slide.querySelector('[data-node="src"]'), ing = slide.querySelector('[data-node="ing"]');
+    src.style.rotate = '2deg';
+    Diagram.create(slide, { edges: [] });
+    src.style.rotate = '';
+    ing.style.display = 'none';
+    let err = '';
+    try { Diagram.create(slide, { edges: [{ id: 'x', from: 'src', to: 'ing' }] }); } catch (e) { err = e.message; }
+    ing.style.display = '';
+    Diagram.create(slide, { edges: [{ id: 'up', from: 'src', to: 'ing', fromSide: 'top', toSide: 'top', route: 'orthogonal' }] });
+    const p = slide.querySelector('path[data-edge="up"]'), top = Math.min(src.offsetTop, ing.offsetTop);
+    const ys = Array.from({ length: 50 }, (_, i) => p.getPointAtLength((p.getTotalLength() * i) / 49).y);
+    return { err, above: ys.every((y) => y <= top + 0.5), rise: top - Math.min(...ys) };
+  });
+  assert.ok(warnings.some((w) => /"src".*transform/.test(w)), warnings.join('\n'));
+  assert.match(res.err, /node "ing" not laid out/);
+  assert.ok(res.above && res.rise >= 23, `same-side route stays above both boxes (${JSON.stringify(res)})`);
   await page.close();
 });
 
@@ -131,16 +175,35 @@ test('reduced motion: edges drawn on arrival', async () => {
 test('an edge drawn in a step is hidden before it and after stepping back', async () => {
   const { page } = await open();
   const e5 = () => page.$eval('.slide.is-active mask path', (p) => parseFloat(getComputedStyle(p).strokeDashoffset));
+  const o = (sel) => page.$eval(`.slide.is-active ${sel}`, (e) => +getComputedStyle(e).opacity);
+  const hidden = async (why) => {
+    assert.ok((await e5()) > 0.9, `${why}: stroke undrawn`);
+    assert.equal(await o('[data-edge-group="e5"] .dg-arrow'), 0, `${why}: arrowhead hidden`);
+    assert.equal(await o('[data-label-for="e5"] > span'), 0, `${why}: label hidden`);
+  };
   await page.evaluate(() => __deck.goTo(2));
   await page.evaluate(() => __deck.finish());
-  assert.equal(await page.evaluate(() => __deck.info().step), 2);
+  assert.equal(await page.evaluate(() => __deck.info().step), 3);
   assert.equal(await e5(), 0);
+  assert.equal(await o('[data-edge-group="e5"] .dg-arrow'), 1);
+  assert.equal(await o('[data-label-for="e5"] > span'), 1);
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.evaluate(() => __deck.info().step), 2);
+  await hidden('after ArrowLeft');
+  assert.equal(await o('[data-node="ml"]'), 0, 'dg-later node hidden again');
   // capture.mjs pauses the global timeline: hidden states must not depend on it running
   await page.evaluate(() => { gsap.globalTimeline.pause(); return __deck.goTo(2, 1); });
-  assert.ok((await e5()) > 0.9, 'not drawn before its step');
+  await hidden('global timeline paused');
+  await page.close();
+});
+
+test('un-dimming does not show a node or an edge before its step', async () => {
+  const { page } = await open();
+  await page.evaluate(() => __deck.goTo(2, 2)); // step 2 = focus(null); "ml" and e4 come at step 3
   const o = (sel) => page.$eval(`.slide.is-active ${sel}`, (e) => +getComputedStyle(e).opacity);
-  assert.equal(await o('[data-edge-group="e5"] .dg-arrow'), 0, 'arrowhead hidden');
-  assert.equal(await o('[data-label-for="e5"] > span'), 0, 'label hidden');
+  assert.equal(await o('[data-node="ml"]'), 0);
+  assert.equal(await o('[data-node="src"]'), 1);
+  assert.equal(await page.$eval('.slide.is-active [data-node="src"]', (e) => e.getAttribute('data-dg-dim')), '0');
   await page.close();
 });
 

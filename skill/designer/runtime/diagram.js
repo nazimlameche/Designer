@@ -12,10 +12,16 @@
  *   d.draw(tl, edgeIds?, { stagger, duration, ease, at })  stroke draws, label then arrowhead appear.
  *                                                          No ids = every edge.
  *   d.reveal(tl, nodeIds, { from: 'below'|'fade'|'scale', stagger, duration, at })
- *   d.flow(edgeId, { count, speed }) -> repeating tween of particles along the edge: ctx.loop() it.
- *                                       Particles only travel on the drawn part of the edge.
- *   d.focus(tl, ids|null, { dim, duration, at })  dims every node/edge not in ids; null un-dims all.
- *   d.layout()                                     recompute the routes (call after moving a node).
+ *   d.flow(edgeId, { count, speed }) -> repeating tween of particles along the edge. It MUST be
+ *                                       passed to ctx.loop(), which pauses it under reduced motion
+ *                                       and kills it on leave. Particles only travel on the drawn
+ *                                       part of the edge.
+ *   d.focus(tl, ids|null, { dim, duration, at })  dims every shown node/edge not in ids; null
+ *                                       un-dims all. Nodes not revealed yet and edges not drawn
+ *                                       yet are left alone.
+ *   d.layout()                                     recompute the routes (call after moving a node;
+ *                                       also runs when fonts load and when each draw() starts).
+ *   d.destroy()                                    remove the layers (create() does it on revisit).
  *   `at` is the GSAP position parameter (e.g. '-=0.3'); by default animations append.
  *
  * Call create() in enter(): it replaces any layer left by a previous visit.
@@ -23,7 +29,10 @@
  *  - every edge starts undrawn and must be passed to draw(), in enter or in a step;
  *  - a node revealed in a step starts hidden: give it class "dg-later" in the HTML.
  * Then reverting a step (going back) restores exactly the state before it, and finish() /
- * reduced motion show everything drawn.
+ * reduced motion show everything drawn. check.mjs fails a deck with an edge never drawn.
+ * Geometry comes from layout boxes (offsetLeft/Top): CSS transforms on a node or on its
+ * ancestors inside the slide are ignored (create() warns). Position nodes with layout (grid,
+ * flex, absolute + margins), not with transform. A node must be laid out (not display:none).
  * Styling: edges use --dg-stroke (default --muted); set it on [data-edge-group="id"] to
  * colour one edge, or on the slide for all of them. Particles use --accent.
  */
@@ -49,6 +58,7 @@
   // Layout box of el in slide coordinates. offset* ignore transforms, so a node halfway
   // through its reveal (translated, scaled) still routes to where it will land.
   function box(el, slide) {
+    if (!el.getClientRects().length) throw new Error(`Diagram: node "${el.dataset.node}" not laid out (display:none?)`);
     let x = 0, y = 0;
     for (let e = el; e && e !== slide; e = e.offsetParent) {
       x += e.offsetLeft + (e === el ? 0 : e.clientLeft);
@@ -104,19 +114,32 @@
     }
   }
 
-  // Orthogonal polyline from p0 (leaving along n0) to p3 (arriving against n3).
+  // Orthogonal polyline from p0 (leaving along n0) to p3 (arriving against n3). Both ends first
+  // leave their box by a STUB along the side normal, so same-side or backward edges go around
+  // the box edge instead of along it.
   // ponytail: no obstacle avoidance, routes go through the mid-gap; place nodes so it is clear.
+  const STUB = 24;
   function elbows(p0, s0, p3, s3) {
-    const [x0, y0] = p0, [x3, y3] = p3;
+    const n0 = NORMAL[s0], n3 = NORMAL[s3];
+    const a = [p0[0] + n0[0] * STUB, p0[1] + n0[1] * STUB], b = [p3[0] + n3[0] * STUB, p3[1] + n3[1] * STUB];
+    const mid = (i) => (a[i] + b[i]) / 2;
+    // the outermost of the two stubs along normal n (axis i)
+    const outer = (i, n) => (n > 0 ? Math.max(a[i], b[i]) : Math.min(a[i], b[i]));
+    let inner;
     if (horizontal(s0) && horizontal(s3)) {
-      const mx = (x0 + x3) / 2;
-      return [p0, [mx, y0], [mx, y3], p3];
+      const forward = n0[0] !== n3[0] && (b[0] - a[0]) * n0[0] >= 0;
+      if (n0[0] === n3[0]) inner = [[outer(0, n0[0]), a[1]], [outer(0, n0[0]), b[1]]];
+      else if (forward) inner = [[mid(0), a[1]], [mid(0), b[1]]];
+      else inner = [[a[0], mid(1)], [b[0], mid(1)]]; // backward: cross over between the rows
+    } else if (!horizontal(s0) && !horizontal(s3)) {
+      const forward = n0[1] !== n3[1] && (b[1] - a[1]) * n0[1] >= 0;
+      if (n0[1] === n3[1]) inner = [[a[0], outer(1, n0[1])], [b[0], outer(1, n0[1])]];
+      else if (forward) inner = [[a[0], mid(1)], [b[0], mid(1)]];
+      else inner = [[mid(0), a[1]], [mid(0), b[1]]];
+    } else {
+      inner = [horizontal(s0) ? [b[0], a[1]] : [a[0], b[1]]];
     }
-    if (!horizontal(s0) && !horizontal(s3)) {
-      const my = (y0 + y3) / 2;
-      return [p0, [x0, my], [x3, my], p3];
-    }
-    return horizontal(s0) ? [p0, [x3, y0], p3] : [p0, [x0, y3], p3];
+    return [p0, a, ...inner, b, p3];
   }
 
   // Polyline -> path with rounded corners; drops repeated and collinear points first.
@@ -177,6 +200,18 @@
       if (!el) throw new Error(`Diagram: no [data-node="${id}"] in #${slide.id}`);
       return el;
     };
+
+    // Transforms are invisible to the layout boxes: say so (warn, not error: check fails on errors).
+    const identity = (v) => v === 'none' || v === 'matrix(1, 0, 0, 1, 0, 0)';
+    for (const [id, el] of nodes) {
+      for (let e = el; e && e !== slide; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (!identity(cs.transform) || cs.translate !== 'none' || cs.scale !== 'none' || cs.rotate !== 'none') {
+          console.warn(`Diagram: node "${id}" (or an ancestor) has a CSS transform; edges ignore it. Position with layout instead.`);
+          break;
+        }
+      }
+    }
 
     const layer = svg('svg', { class: 'dg-edges', viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
     slide.prepend(layer);
@@ -268,7 +303,7 @@
     }
 
     function draw(tl, ids, { stagger = 0.12, duration = 0.8, ease = 'power2.inOut', at } = {}) {
-      const sub = gsap.timeline();
+      const sub = gsap.timeline({ onStart: layout }); // late reflow (title rewrap...) moves nodes
       (ids ? [].concat(ids) : [...edges.keys()]).forEach((id, i) => {
         const e = edge(id), t = i * stagger;
         sub.to(e.drawEl, { strokeDashoffset: 0, duration, ease }, t);
@@ -312,23 +347,38 @@
 
     function focus(tl, ids, { dim = 0.25, duration = 0.5, at } = {}) {
       const keep = ids && new Set([].concat(ids));
-      const o = (id) => (!keep || keep.has(id) ? 1 : dim);
+      // data-dg-dim marks Diagram's own dimming: check.mjs judges that text as if undimmed.
+      const to = (id) => (!keep || keep.has(id) ? { opacity: 1, attr: { 'data-dg-dim': 0 } } : { opacity: dim, attr: { 'data-dg-dim': 1 } });
       const sub = gsap.timeline({ defaults: { duration, ease: 'power2.inOut' } });
-      for (const [id, el] of nodes) sub.to(el, { opacity: o(id) }, 0);
-      for (const e of edges.values()) sub.to([e.g, e.labelEl].filter(Boolean), { opacity: o(e.id) }, 0);
+      // Steps are built after the previous ones finished (runtime finishAll): the state is settled.
+      // Leave alone what is not on screen yet, or un-dimming would show it early.
+      for (const [id, el] of nodes) if (+getComputedStyle(el).opacity > 0) sub.to(el, to(id), 0);
+      for (const e of edges.values()) {
+        if ((parseFloat(e.drawEl.style.strokeDashoffset) || 0) > 0.01) continue;
+        sub.to([e.g, e.labelEl].filter(Boolean), to(e.id), 0);
+      }
       tl.add(sub, at);
       return sub;
     }
 
     layout();
-    // Web fonts or late styles can resize nodes after create(): follow them.
+    // Web fonts or late styles can resize or move nodes after create(): follow them.
     const ro = new ResizeObserver(() => layout());
     nodes.forEach((el) => ro.observe(el));
+    const onFonts = () => layout();
+    document.fonts.addEventListener('loadingdone', onFonts);
+    document.fonts.ready.then(() => slide.__diagram === api && layout());
 
-    slide.__diagram = {
-      destroy() { ro.disconnect(); layer.remove(); labels.remove(); },
-    };
-    return { draw, reveal, flow, focus, layout };
+    function destroy() {
+      ro.disconnect();
+      document.fonts.removeEventListener('loadingdone', onFonts);
+      layer.remove();
+      labels.remove();
+      if (slide.__diagram === api) slide.__diagram = null;
+    }
+    const api = { draw, reveal, flow, focus, layout, destroy };
+    slide.__diagram = api;
+    return api;
   }
 
   window.Diagram = { create };

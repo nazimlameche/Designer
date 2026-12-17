@@ -22,6 +22,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 
 /* Diagram module (runtime/diagram.js): edges under the nodes, labels over them */
 .slide:has(> .dg-edges) { isolation: isolate; }
+.slide:has(> .dg-edges) > .deck-three { z-index: -2; } /* a 3D scene stays under the edges */
 .dg-edges { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; overflow: visible; pointer-events: none; }
 .dg-path { fill: none; stroke: var(--dg-stroke, var(--muted)); stroke-width: 3; stroke-linejoin: round; }
 .dg-path.is-dashed { stroke-dasharray: 10 10; }

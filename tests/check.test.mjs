@@ -20,6 +20,8 @@ const BAD = {
   'bad-nav': ['navigation', 2],
   'bad-reduced-motion': ['reduced-motion', 1],
   'bad-heavy': ['weight', null],
+  'bad-diagram-dim': ['contrast', 1], // an author's opacity on a node still counts
+  'bad-undrawn-edge': ['edges', 1],
 };
 
 let tmp, results;
@@ -62,6 +64,10 @@ for (const [name, [id, slide]] of Object.entries(BAD)) {
     assert.deepEqual([...new Set(r.failures.map((f) => `${f.check}@${f.slide}`))], [`${id}@${slide}`], JSON.stringify(r.failures));
   });
 }
+
+test('an undrawn diagram edge is named', () => {
+  assert.deepEqual(results['bad-undrawn-edge'].failures.map((f) => f.detail), ['edge ba never drawn']);
+});
 
 test('overflow catches both the long word and the clipped accent', () => {
   const details = results['bad-overflow'].failures.map((f) => f.detail).join('\n');
