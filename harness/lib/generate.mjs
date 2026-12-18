@@ -30,18 +30,25 @@ const childEnv = (home, token) => ({
 // Runs claude in its own process group; on timeout the whole group (Playwright/Chromium too) is SIGKILLed.
 function run(spawn, kill, args, opts, timeoutMs) {
   return new Promise((done) => {
-    let out = '', err = '';
+    const outB = [], errB = [];
+    const text = () => ({ out: Buffer.concat(outB).toString(), err: Buffer.concat(errB).toString() }); // concat before decoding: a chunk may split a UTF-8 char
+    let size = 0;
+    const keep = (arr, d) => { if (size < MAX_OUT) { const b = Buffer.from(d); size += b.length; arr.push(b); } };
     const child = spawn('claude', args, { ...opts, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    const add = (cur, d) => (cur.length < MAX_OUT ? cur + d : cur);
-    child.stdout?.on('data', (d) => { out = add(out, d); });
-    child.stderr?.on('data', (d) => { err = add(err, d); });
+    child.stdout?.on('data', (d) => keep(outB, d));
+    child.stderr?.on('data', (d) => keep(errB, d));
     const t = setTimeout(() => {
       try { kill(-child.pid, 'SIGKILL'); } catch { try { child.kill('SIGKILL'); } catch {} }
-      done({ out, err, code: null, timedOut: true });
+      done({ ...text(), code: null, timedOut: true });
     }, timeoutMs);
-    child.on('error', (e) => { clearTimeout(t); done({ out, err: e.message, code: null }); });
-    child.on('close', (code) => { clearTimeout(t); done({ out, err, code }); });
+    child.on('error', (e) => { clearTimeout(t); done({ out: '', err: e.message, code: null, spawnError: true }); });
+    child.on('close', (code) => { clearTimeout(t); done({ ...text(), code }); });
   });
+}
+
+// A deck has no reason to contain a symlink (it could point at ~/.ssh...): delete them before anything reads the tree.
+async function dropSymlinks(dir) {
+  for (const e of await readdir(dir, { recursive: true, withFileTypes: true })) if (e.isSymbolicLink()) await rm(join(e.parentPath, e.name), { force: true });
 }
 
 async function leaksToken(dir, token) {
@@ -57,13 +64,14 @@ async function leaksToken(dir, token) {
  * outDir/deck/ plus outDir/result.json ({ ok, costUsd, durationMs, numTurns, error }, no transcript).
  * `spawn` / `kill` are injectable for tests.
  */
-export async function generate({ skillDir, briefPath, outDir, timeoutMs = 20 * 60_000, spawn = nodeSpawn, kill = process.kill, extraArgs = [] }) {
+export async function generate({ skillDir, briefPath, outDir, timeoutMs = 20 * 60_000, spawn = nodeSpawn, kill = process.kill, extraArgs = [], tokenFile }) {
   const t0 = Date.now();
-  const deckDir = resolve(outDir, 'deck');
+  let deckDir = null;
   const fail = (error) => ({ ok: false, deckDir, costUsd: null, durationMs: Date.now() - t0, error: String(error).slice(0, 500) });
   let tmp;
   try {
-    const token = await oauthToken(); // fail fast, before touching the disk
+    deckDir = resolve(outDir, 'deck');
+    const token = await oauthToken({ file: tokenFile }); // fail fast, before touching the disk
     tmp = await mkdtemp(join(tmpdir(), 'designer-gen-'));
     const work = join(tmp, 'work');
     await mkdir(join(work, 'deck'), { recursive: true });
@@ -78,14 +86,17 @@ export async function generate({ skillDir, briefPath, outDir, timeoutMs = 20 * 6
 
     const args = ['-p', PROMPT, '--output-format', 'json', '--strict-mcp-config', '--setting-sources', 'project',
       '--permission-mode', 'acceptEdits', '--allowedTools', TOOLS, ...extraArgs];
-    const { out, err, code, timedOut } = await run(spawn, kill, args, { cwd: work, env: childEnv(home, token) }, timeoutMs);
+    const { out, err, code, timedOut, spawnError } = await run(spawn, kill, args, { cwd: work, env: childEnv(home, token) }, timeoutMs);
     const durationMs = Date.now() - t0;
     let j = null;
     try { j = JSON.parse(out); } catch {}
     const isResult = j?.type === 'result';
     const error = timedOut ? `timeout ${timeoutMs}ms`
+      : spawnError ? err
       : !isResult ? `non-JSON output: ${(out || err).slice(0, 200)}`
       : j.is_error ? String(j.result).slice(0, 500)
+      : j.subtype !== 'success' ? `unexpected result subtype: ${j.subtype}`
+      : code === null ? 'killed by a signal'
       : code ? `exit code ${code}` : undefined;
     const res = { ok: !error, costUsd: j?.total_cost_usd ?? null, durationMs, numTurns: j?.num_turns ?? null, ...(error && { error }) };
 
@@ -93,6 +104,7 @@ export async function generate({ skillDir, briefPath, outDir, timeoutMs = 20 * 6
     await rm(deckDir, { recursive: true, force: true });
     await mkdir(outDir, { recursive: true });
     await cp(join(work, 'deck'), deckDir, { recursive: true });
+    await dropSymlinks(deckDir);
     if (resultJson.includes(token) || (await leaksToken(deckDir, token))) {
       await rm(deckDir, { recursive: true, force: true });
       await rm(join(outDir, 'result.json'), { force: true });

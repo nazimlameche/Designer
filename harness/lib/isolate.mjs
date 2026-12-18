@@ -10,7 +10,7 @@ export const TOKEN_FILE = join(ROOT, '.secrets', 'claude-oauth-token');
 // .claude.json, projects/, plugins/, skills/synced... into it and nothing may survive a run.
 // No credentials are copied: a copy that refreshes would rotate the user's shared refresh token.
 // Auth comes from CLAUDE_CODE_OAUTH_TOKEN (see oauthToken). `--bare` is unusable: it never reads OAuth.
-export async function makeIsolatedHome({ dest = join(ROOT, '.claude-home') } = {}) {
+export async function makeIsolatedHome({ dest }) {
   await rm(dest, { recursive: true, force: true });
   await mkdir(dest, { recursive: true, mode: 0o700 });
   await writeFile(join(dest, 'settings.json'), '{}\n');

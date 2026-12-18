@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmod, cp, lstat, mkdtemp, readFile, readdir, stat, writeFile, mkdir, readlink } from 'node:fs/promises';
+import { chmod, cp, lstat, mkdtemp, readFile, readdir, stat, writeFile, mkdir, readlink, symlink } from 'node:fs/promises';
 import { EventEmitter } from 'node:events';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -54,7 +54,7 @@ test('oauthToken: env wins, then secrets file, else a clear error', async () => 
 
 
 // Fake child_process.spawn. onCall(cmd, args, opts) runs while the "child" is alive (work dir still on disk).
-function fakeSpawn({ out = '', err = '', code = 0, hang = false, pid = 4242, onCall } = {}) {
+function fakeSpawn({ out = '', err = '', code = 0, signal = false, hang = false, pid = 4242, onCall } = {}) {
   const calls = [];
   const spawn = (cmd, args, opts) => {
     const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), pid, kill() {} });
@@ -64,13 +64,13 @@ function fakeSpawn({ out = '', err = '', code = 0, hang = false, pid = 4242, onC
       if (hang) return;
       if (out) child.stdout.emit('data', out);
       if (err) child.stderr.emit('data', err);
-      child.emit('close', code);
+      child.emit('close', signal ? null : code);
     })();
     return child;
   };
   return { spawn, calls };
 }
-const okJson = (extra = {}) => JSON.stringify({ type: 'result', is_error: false, result: 'done', total_cost_usd: 0.12, num_turns: 3, ...extra });
+const okJson = (extra = {}) => JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: 'done', total_cost_usd: 0.12, num_turns: 3, ...extra });
 async function setup() {
   const outDir = join(await tmp(), 'out'), briefDir = await tmp();
   await writeFile(join(briefDir, 'b.md'), 'hello');
@@ -149,7 +149,7 @@ test('generate C1: stdout that is not a success result is never ok', async () =>
     ['not json at all', /^non-JSON output: not json at all/],
     ['', /^non-JSON output: /],
     [JSON.stringify({ foo: 1 }), /^non-JSON output: /],
-    [JSON.stringify({ type: 'result', is_error: true, result: 'Failed to authenticate' }), /Failed to authenticate/],
+    [JSON.stringify({ type: 'result', subtype: 'success', is_error: true, result: 'Failed to authenticate' }), /Failed to authenticate/],
   ];
   for (const [out, re] of cases) {
     const r = await gen({ skillDir: null, briefPath, outDir, spawn: fakeSpawn({ out }).spawn });
@@ -174,12 +174,14 @@ test('generate I2: timeout kills the whole process group', async () => {
 
 test('generate I3: never rejects (missing token, fs errors, spawn errors)', async () => {
   const { outDir, briefPath } = await setup();
-  const noToken = await withToken(undefined, () => generate({ skillDir: null, briefPath, outDir, spawn: () => assert.fail('spawned') }));
-  if (!noToken.ok) {
-    assert.match(noToken.error, /claude setup-token/);
-    assert.equal(noToken.costUsd, null);
-    assert.equal(noToken.deckDir, join(outDir, 'deck'));
-  } // else: a real .secrets token file exists on this machine, which is also fine
+  const noToken = await withToken(undefined, () => generate({ skillDir: null, briefPath, outDir, tokenFile: join(outDir, 'no-such-token'), spawn: () => assert.fail('spawned') }));
+  assert.equal(noToken.ok, false);
+  assert.match(noToken.error, /claude setup-token/);
+  assert.equal(noToken.costUsd, null);
+  assert.equal(noToken.deckDir, join(outDir, 'deck'));
+  // even a nonsense outDir resolves instead of rejecting
+  const weird = await gen({ skillDir: null, briefPath, outDir: 42, spawn: () => assert.fail('spawned') });
+  assert.equal(weird.ok, false);
   const fs = await gen({ skillDir: null, briefPath: '/nonexistent/brief.md', outDir, spawn: () => assert.fail('spawned') });
   assert.equal(fs.ok, false);
   assert.match(fs.error, /ENOENT/);
@@ -209,9 +211,39 @@ test('generate I4: only a sanitized result.json is written, and a token leak fai
     await assert.rejects(stat(join(outDir, 'result.json')));
   }
   // the token echoed in the model's final message (error text) is caught too
-  const echo = fakeSpawn({ out: JSON.stringify({ type: 'result', is_error: true, result: 'my token is sk-ant-oat01-SECRET' }) });
+  const echo = fakeSpawn({ out: JSON.stringify({ type: 'result', subtype: 'success', is_error: true, result: 'my token is sk-ant-oat01-SECRET' }) });
   const r = await gen({ skillDir: null, briefPath, outDir, spawn: echo.spawn }, 'sk-ant-oat01-SECRET');
   assert.equal(r.error, 'token leaked into output');
+});
+
+test('generate: a child killed by a signal, or a non-success subtype, is not ok', async () => {
+  const { outDir, briefPath } = await setup();
+  const sig = await gen({ skillDir: null, briefPath, outDir, spawn: fakeSpawn({ out: okJson(), signal: true }).spawn });
+  assert.equal(sig.ok, false);
+  assert.match(sig.error, /signal/);
+  const sub = await gen({ skillDir: null, briefPath, outDir, spawn: fakeSpawn({ out: okJson({ subtype: 'error_max_turns' }) }).spawn });
+  assert.equal(sub.ok, false);
+  assert.match(sub.error, /error_max_turns/);
+});
+
+test('generate: stdout split mid UTF-8 character is decoded intact; symlinks in deck/ are dropped', async () => {
+  const { outDir, briefPath } = await setup();
+  const bytes = Buffer.from(okJson({ result: 'été', is_error: true }));
+  const cut = bytes.indexOf(0xc3) + 1; // split inside the first "é"
+  const target = join(await tmp(), 'secret.txt');
+  await writeFile(target, 'outside');
+  const spawn = (cmd, args, opts) => {
+    const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), pid: 9 });
+    (async () => {
+      await symlink(target, join(opts.cwd, 'deck', 'link.txt'));
+      await writeFile(join(opts.cwd, 'deck', 'real.txt'), 'r');
+      child.stdout.emit('data', bytes.subarray(0, cut)); child.stdout.emit('data', bytes.subarray(cut)); child.emit('close', 0);
+    })();
+    return child;
+  };
+  const r = await gen({ skillDir: null, briefPath, outDir, spawn });
+  assert.equal(r.error, 'été'); // is_error carries the decoded text
+  assert.deepEqual(await readdir(join(outDir, 'deck')), ['real.txt']);
 });
 
 test('generate I6: concurrent runs use distinct homes and work dirs', async () => {
