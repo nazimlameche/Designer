@@ -470,8 +470,9 @@ Deck.slide('socle', {
   enter(tl, ctx) {
     const q = gsap.utils.selector(ctx.el);
     tl.from(lines(q('.title')), { yPercent: 100, duration: 0.8, stagger: 0.08, ease: 'power4.out' })
-      // planes rise from a flat pile: GSAP animates z (translateZ) only, the tilt lives in CSS
-      .from(q('.plane'), { z: 0, opacity: 0, duration: 1, stagger: 0.12, ease: 'power3.out' }, 0.2)
+      // each plane rises 80px into its own place, bottom first: GSAP animates z (translateZ) only,
+      // the tilt lives in CSS. Starting them all at z 0 would pile their labels on each other.
+      .from(q('.plane'), { z: '-=80', opacity: 0, duration: 0.9, stagger: 0.15, ease: 'power3.out' }, 0.2)
       .from(q('.asks li'), { opacity: 0, y: 16, duration: 0.5, stagger: 0.1, ease: 'power3.out' }, 0.6);
   },
   // One decision per click: its ask lights up and stays lit (the slide ends with all three even),

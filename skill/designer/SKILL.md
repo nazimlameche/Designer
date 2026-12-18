@@ -83,7 +83,9 @@ Every figure, name and quote comes from the brief; a missing one becomes a visib
 Never invent a statistic. Mark sample data as such on the slide.
 
 ### 2. Lay out the narrative
-Read `references/narrative.md`. Sort the brief into claims, on-screen evidence and notes; write
+Read `references/narrative.md`. A brief that fixes the slides (a remake, an imposed outline)
+keeps their list and order: restructure inside each slide. Sort the brief into claims,
+on-screen evidence and notes; write
 one action title per slide (a sentence that asserts: "Le rendement stagne sous l'objectif", not
 "Rendement") and check that the titles read in sequence tell the whole story. Decide per slide
 what each click reveals: the steps are the talk's beats. Choose the structure of dense slides
@@ -115,9 +117,10 @@ Pick from `references/techniques.md`: technique → when it serves → code → 
 ### 7. Check yourself
 ```bash
 node <skill>/scripts/check.mjs ./deck          # must print "passed": true; exit code 0
+node <skill>/scripts/facts.mjs ./brief.md ./deck # every number of the brief on screen; exit 0
 node <skill>/scripts/capture.mjs ./deck ./captures 3
 ```
-Then LOOK at every PNG in `./captures` (final states `sNN.png`, in-between frames
+(Save the user's brief as `./brief.md` first if it came in the conversation.) Then LOOK at every PNG in `./captures` (final states `sNN.png`, in-between frames
 `sNN-aK-fI.png`): overlaps, text over busy zones, empty bands, crowded diagrams, frames where
 two texts cross. Fix and re-run until the checks pass and the captures look designed.
 
@@ -195,6 +198,7 @@ those in the captures yourself.
 | `node <skill>/scripts/check.mjs ./deck [--baseline-frame-ms N]` | blocking checks, JSON, exit 1 on failure |
 | `node <skill>/scripts/capture.mjs ./deck ./captures [k]` | final PNG per slide + k frames per animation |
 | `node <skill>/scripts/still.mjs ./deck <n> <out.jpg> [--step N]` | still image of 3D slide n (1-based) |
+| `node <skill>/scripts/facts.mjs ./brief.md ./deck` | brief numbers missing from the visible slides, JSON, exit 1 if any |
 | `node <skill>/scripts/export.mjs ./deck --pdf out.pdf --pptx out.pptx` | PDF / PPTX of the final states |
 | `node <skill>/scripts/build.mjs ./deck ./deck.html` | offline single file, libs inlined |
 | `node <skill>/scripts/publish-prep.mjs ./deck ./publish [--search "…"]` | artifact-ready copy, CDN libs |

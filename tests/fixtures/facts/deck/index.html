@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Facts fixture</title>
+  <link rel="stylesheet" href="runtime/deck.css">
+</head>
+<body>
+  <div class="deck">
+    <div class="stage">
+      <section class="slide" id="chiffres">
+        <p>Chiffre d'affaires : 850&#8239;M€</p>
+        <p>Rendement 2026 : <span class="rate"></span></p>
+        <p style="opacity: 0">Clients : 1 240</p>
+        <aside class="notes">Le comité s'est réuni 3 fois.</aside>
+      </section>
+    </div>
+  </div>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/SplitText.min.js"></script>
+  <script src="runtime/deck.js"></script>
+  <script>
+    // Set from JS only: facts.mjs reads the rendered text, not the HTML source.
+    Deck.slide('chiffres', { enter(tl, ctx) { ctx.el.querySelector('.rate').textContent = '78,6\u202f%'; } });
+  </script>
+</body>
+</html>

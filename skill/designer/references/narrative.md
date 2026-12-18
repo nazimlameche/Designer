@@ -30,7 +30,12 @@ fact to the notes to make a slide lighter.
   the same thing, merge the slides.
 - Cover and closing are the exceptions (the deck's name; the ask).
 
-Typical sequences:
+**When the brief fixes the slides** (a remake, an imposed outline, "the 10 slides below are in
+order"), keep their list and their order: same slides, same sequence, same content per slide.
+Restructure *inside* each slide (hierarchy, diagram, step reveal), never move facts between
+slides, merge or split them.
+
+Typical sequences (when the outline is yours):
 - **decision** (committee, board): context → the problem in numbers → the options → the
   recommendation → what it changes → the ask (decisions, dates, budget).
 - **project / consulting report**: the question → what we found (one slide per finding) →
@@ -72,15 +77,18 @@ summarising them away. Notes may repeat a fact; they may not be its only home.
 
 ## 5. Fact-coverage check
 
-Before step 7 (and again before publishing), compare the brief to the deck. Every number of the
-brief must be found in the deck's visible HTML:
-
+Part of step 7, and again before publishing:
 ```bash
-grep -oE '[0-9]+([,.][0-9]+)?' brief.md | sort -u > /tmp/brief-numbers
-sed 's/<aside class="notes">.*<\/aside>//' deck/index.html | sed 's/&#8239;/ /g; s/\xe2\x80\xaf/ /g' > /tmp/deck-visible
-while read -r n; do grep -qF "$n" /tmp/deck-visible || echo "missing on screen: $n"; done < /tmp/brief-numbers
+node <skill>/scripts/facts.mjs ./brief.md ./deck    # exit 1 if a fact is missing
 ```
-Numbers formatted differently in the deck (1240 → 1 240 splits into 1 and 240; 78.6 → 78,6)
-show up as missing or match by accident:
-check each one by hand. Do the same for names (people, sites, products) and dates. Numbers
-filled in by JS (count-ups) must also be in the HTML as the final text.
+It extracts every number of the brief: amounts, percentages, dates (17.12.2026), years, counts,
+prefixed marks (M36), with French formats normalised (thin or no-break spaces as thousands
+separators, decimal comma, `%`, `€`, `k€`, `M€`). Headings (`## Slide 3`) and list markers are
+skipped. Then it opens the deck, plays every step of every slide (`finish()`) and reads the
+**rendered** text: what a slide shows at the end, including values written by JS (chart labels,
+count-ups), excluding anything at opacity 0, hidden, or outside the stage, and excluding notes.
+A fact found only in a brief section headed "Notes…" may be in the speaker notes instead.
+
+Output: `{ "missing": [{ "fact", "context" }], "found": n, "total": n }`. For each missing fact,
+read its context (the brief line) and put it on screen, in the same form. It checks numbers
+only: check names, quotes and sources by reading the brief against the captures.

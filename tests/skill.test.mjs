@@ -56,7 +56,7 @@ test('every cited skill path exists', () => {
 });
 
 test('every cited command runs from the skill dir (usage line, exit 1 without args)', () => {
-  for (const s of ['check', 'build', 'export', 'capture', 'publish-prep', 'still']) {
+  for (const s of ['check', 'build', 'export', 'capture', 'publish-prep', 'still', 'facts']) {
     assert.ok(skillMd().includes(`scripts/${s}.mjs`), `${s} not documented`);
     let out = '';
     try { execFileSync('node', [join(SKILL, 'scripts', `${s}.mjs`)], { stdio: 'pipe' }); } catch (e) { out = String(e.stderr); }
