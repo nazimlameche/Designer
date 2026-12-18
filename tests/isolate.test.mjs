@@ -3,44 +3,51 @@ import assert from 'node:assert/strict';
 import { cp, lstat, mkdtemp, readFile, readdir, stat, writeFile, mkdir, readlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { makeIsolatedHome, ROOT } from '../harness/lib/isolate.mjs';
+import { makeIsolatedHome, oauthToken, ROOT } from '../harness/lib/isolate.mjs';
 import { generate } from '../harness/lib/generate.mjs';
 
 const tmp = () => mkdtemp(join(tmpdir(), 'designer-iso-'));
-async function fakeHome() {
-  const src = await tmp(), dest = join(await tmp(), 'home');
-  await writeFile(join(src, '.credentials.json'), JSON.stringify({ claudeAiOauth: { accessToken: 'a' }, mcpOAuth: { notion: 'secret' } }), { mode: 0o644 });
-  await mkdir(join(src, 'skills', 'unslop'), { recursive: true });
-  await writeFile(join(src, 'CLAUDE.md'), 'leak');
-  return { src, dest, home: await makeIsolatedHome({ src, dest }) };
-}
+const withToken = async (value, fn) => {
+  const old = process.env.CLAUDE_CODE_OAUTH_TOKEN;
+  if (value === undefined) delete process.env.CLAUDE_CODE_OAUTH_TOKEN; else process.env.CLAUDE_CODE_OAUTH_TOKEN = value;
+  try { return await fn(); } finally { if (old === undefined) delete process.env.CLAUDE_CODE_OAUTH_TOKEN; else process.env.CLAUDE_CODE_OAUTH_TOKEN = old; }
+};
+const fakeHome = async () => join(await tmp(), 'home');
 
-test('makeIsolatedHome: only credentials (0600) + minimal settings', async () => {
-  const { dest, home } = await fakeHome();
-  assert.equal(home, dest);
-  assert.deepEqual((await readdir(home)).sort(), ['.credentials.json', 'settings.json']);
-  assert.equal((await stat(join(home, '.credentials.json'))).mode & 0o777, 0o600);
-  // only the login: the MCP tokens of the user's file must not be copied
-  assert.deepEqual(JSON.parse(await readFile(join(home, '.credentials.json'), 'utf8')), { claudeAiOauth: { accessToken: 'a' } });
-  assert.deepEqual(JSON.parse(await readFile(join(home, 'settings.json'), 'utf8')), {});
+test('makeIsolatedHome: only a minimal settings.json, no credentials', async () => {
+  const dest = await fakeHome();
+  assert.equal(await makeIsolatedHome({ dest }), dest);
+  assert.deepEqual(await readdir(dest), ['settings.json']);
+  assert.deepEqual(JSON.parse(await readFile(join(dest, 'settings.json'), 'utf8')), {});
 });
 
 test('makeIsolatedHome: wipes whatever a previous run left behind', async () => {
-  const { src, dest } = await fakeHome();
+  const dest = await fakeHome();
+  await makeIsolatedHome({ dest });
   await writeFile(join(dest, '.claude.json'), '{"mcpServers":{}}');
+  await writeFile(join(dest, '.credentials.json'), 'old');
   await mkdir(join(dest, 'skills', 'synced'), { recursive: true });
-  await makeIsolatedHome({ src, dest });
-  assert.deepEqual((await readdir(dest)).sort(), ['.credentials.json', 'settings.json']);
-  assert.equal((await stat(join(dest, '.credentials.json'))).mode & 0o777, 0o600);
+  await makeIsolatedHome({ dest });
+  assert.deepEqual(await readdir(dest), ['settings.json']);
+});
+
+test('oauthToken: env wins, then secrets file, else a clear error', async () => {
+  const file = join(await tmp(), 'tok');
+  await writeFile(file, ' from-file\n');
+  assert.equal(await oauthToken({ env: { CLAUDE_CODE_OAUTH_TOKEN: 'from-env' }, file }), 'from-env');
+  assert.equal(await oauthToken({ env: {}, file }), 'from-file');
+  await assert.rejects(oauthToken({ env: {}, file: join(await tmp(), 'missing') }), /claude setup-token/);
 });
 
 test('generate: work dir layout and claude invocation (spawn stubbed)', async () => {
-  const { home } = await fakeHome();
+  const home = await fakeHome();
   const outDir = await tmp(), briefDir = await tmp();
   await writeFile(join(briefDir, 'b.md'), 'hello');
   let call;
   const spawn = (cmd, args, opts, cb) => { call = { cmd, args, opts }; cb(null, JSON.stringify({ result: 'ok', total_cost_usd: 0.12 })); };
-  const r = await generate({ skillDir: 'skill/designer', briefPath: join(briefDir, 'b.md'), outDir, spawn, home });
+  process.env.PARENT_LEAK_CHECK = '1'; process.env.CLAUDE_FOO = 'x'; process.env.ANTHROPIC_API_KEY = 'x';
+  const r = await withToken('tok-123', () => generate({ skillDir: 'skill/designer', briefPath: join(briefDir, 'b.md'), outDir, spawn, home }));
+  delete process.env.CLAUDE_FOO; delete process.env.ANTHROPIC_API_KEY; delete process.env.PARENT_LEAK_CHECK;
   assert.equal(r.ok, true);
   assert.equal(r.costUsd, 0.12);
   assert.equal(r.deckDir, join(outDir, 'work', 'deck'));
@@ -52,14 +59,17 @@ test('generate: work dir layout and claude invocation (spawn stubbed)', async ()
   assert.equal(call.cmd, 'claude');
   assert.equal(call.opts.cwd, w);
   assert.equal(call.opts.env.CLAUDE_CONFIG_DIR, home);
+  assert.equal(call.opts.env.CLAUDE_CODE_OAUTH_TOKEN, 'tok-123');
+  assert.equal(call.opts.env.PARENT_LEAK_CHECK, '1'); // non-Claude env is kept
+  assert.deepEqual(Object.keys(call.opts.env).filter((k) => /^(CLAUDE|ANTHROPIC)/.test(k)).sort(), ['CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CONFIG_DIR']);
   for (const f of ['--strict-mcp-config', '--setting-sources', 'project', '--output-format', 'json', 'acceptEdits', 'Read,Write,Edit,Glob,Grep,Bash(node *)']) assert.ok(call.args.includes(f), f);
 });
 
 test('generate: reports spawn errors and skillDir=null (no skill copied)', async () => {
-  const { home } = await fakeHome();
+  const home = await fakeHome();
   const outDir = await tmp(), briefDir = await tmp();
   await writeFile(join(briefDir, 'b.md'), 'x');
-  const r = await generate({ skillDir: null, briefPath: join(briefDir, 'b.md'), outDir, home, spawn: (c, a, o, cb) => cb(new Error('boom'), '') });
+  const r = await withToken('t', () => generate({ skillDir: null, briefPath: join(briefDir, 'b.md'), outDir, home, spawn: (c, a, o, cb) => cb(new Error('boom'), '') }));
   assert.equal(r.ok, false);
   assert.match(r.error, /boom/);
   assert.equal(r.costUsd, null);

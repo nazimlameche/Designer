@@ -1,6 +1,7 @@
 node_modules/
 .superpowers/
 .claude-home/
+.secrets/
 runs/**
 !runs/**/
 !runs/**/scores.json

@@ -1,11 +1,12 @@
 import { execFile } from 'node:child_process';
 import { copyFile, cp, mkdir, rm, symlink } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { makeIsolatedHome, ROOT } from './isolate.mjs';
+import { makeIsolatedHome, oauthToken, ROOT } from './isolate.mjs';
 
 const PROMPT = 'Lis BRIEF.md et suis-le : produis le deck dans ./deck/ (dossier courant).';
 // A parent Claude Code / desktop host exports CLAUDE_* and ANTHROPIC_* vars (host skill dirs,
 // session ids, base url...) that would leak into the child: start from a scrubbed env.
+// The only variable let through is CLAUDE_CODE_OAUTH_TOKEN, added back explicitly in generate().
 const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC)/.test(k)));
 const TOOLS = 'Read,Write,Edit,Glob,Grep,Bash(node *)';
 
@@ -13,6 +14,7 @@ const TOOLS = 'Read,Write,Edit,Glob,Grep,Bash(node *)';
 // + --setting-sources project. Last resort if a leak remains: `--disable-slash-commands`
 // (kills ALL skills, reserved for the RED baseline run).
 export async function generate({ skillDir, briefPath, outDir, timeoutMs = 20 * 60_000, spawn = execFile, extraArgs = [], home }) {
+  const token = await oauthToken(); // fail fast, before touching the disk
   const work = resolve(outDir, 'work');
   const deckDir = join(work, 'deck');
   await rm(work, { recursive: true, force: true });
@@ -30,7 +32,7 @@ export async function generate({ skillDir, briefPath, outDir, timeoutMs = 20 * 6
     '--permission-mode', 'acceptEdits', '--allowedTools', TOOLS, ...extraArgs];
   const t0 = Date.now();
   return new Promise((done) => {
-    const child = spawn('claude', args, { cwd: work, env: { ...cleanEnv(), CLAUDE_CONFIG_DIR: home }, timeout: timeoutMs, maxBuffer: 64 << 20 },
+    const child = spawn('claude', args, { cwd: work, env: { ...cleanEnv(), CLAUDE_CONFIG_DIR: home, CLAUDE_CODE_OAUTH_TOKEN: token }, timeout: timeoutMs, maxBuffer: 64 << 20 },
       (err, stdout) => {
         const durationMs = Date.now() - t0;
         let j = null;
