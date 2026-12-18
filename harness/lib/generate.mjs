@@ -1,45 +1,108 @@
-import { execFile } from 'node:child_process';
-import { copyFile, cp, mkdir, rm, symlink } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { spawn as nodeSpawn } from 'node:child_process';
+import { cp, copyFile, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
 import { makeIsolatedHome, oauthToken, ROOT } from './isolate.mjs';
 
 const PROMPT = 'Lis BRIEF.md et suis-le : produis le deck dans ./deck/ (dossier courant).';
-// A parent Claude Code / desktop host exports CLAUDE_* and ANTHROPIC_* vars (host skill dirs,
-// session ids, base url...) that would leak into the child: start from a scrubbed env.
-// The only variable let through is CLAUDE_CODE_OAUTH_TOKEN, added back explicitly in generate().
-const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC)/.test(k)));
 const TOOLS = 'Read,Write,Edit,Glob,Grep,Bash(node *)';
+const MAX_OUT = 64 << 20;
 
-// Isolation (see task-7-report.md): CLAUDE_CONFIG_DIR -> makeIsolatedHome() + --strict-mcp-config
-// + --setting-sources project. Last resort if a leak remains: `--disable-slash-commands`
-// (kills ALL skills, reserved for the RED baseline run).
-export async function generate({ skillDir, briefPath, outDir, timeoutMs = 20 * 60_000, spawn = execFile, extraArgs = [], home }) {
-  const token = await oauthToken(); // fail fast, before touching the disk
-  const work = resolve(outDir, 'work');
-  const deckDir = join(work, 'deck');
-  await rm(work, { recursive: true, force: true });
-  await mkdir(deckDir, { recursive: true });
-  if (skillDir) {
-    const dst = join(work, '.claude', 'skills', 'designer');
-    await cp(skillDir, dst, { recursive: true });
-    // skill scripts resolve playwright/pdf-lib relative to themselves: no npm install, no network
-    await symlink(join(ROOT, 'node_modules'), join(dst, 'node_modules'));
-  }
-  await copyFile(briefPath, join(work, 'BRIEF.md'));
-  home ??= await makeIsolatedHome();
+// Isolation (see task-7-report.md): CLAUDE_CONFIG_DIR + HOME -> a per-call home (settings.json only),
+// --strict-mcp-config, --setting-sources project, and a work dir under os.tmpdir() so Claude Code's
+// upward walk never reaches /home/<user>/.claude/CLAUDE.md. Last resort if a leak remains:
+// `--disable-slash-commands` (kills ALL skills, reserved for the RED baseline run).
+// Env is an ALLOWLIST: the parent (desktop host, shell) exports CLAUDE_*/ANTHROPIC_* and much else.
+// PLAYWRIGHT_BROWSERS_PATH is pinned to the real browsers dir because HOME is not the real one.
+// RESIDUAL RISK: CLAUDE_CODE_OAUTH_TOKEN is in the child's env, so the generated session could read it
+// (`node -e "process.env..."`). Mitigation only: nothing but deck/ and a sanitized result.json is copied
+// back, and the copied files are scanned for the token (leak => ok:false, files deleted). A model that
+// transmits it elsewhere (network) is not covered.
+const ENV_ALLOW = /^(PATH|LANG|LC_.*|TMPDIR|TERM|(http|https|no|HTTP|HTTPS|NO)_(proxy|PROXY))$/;
+const childEnv = (home, token) => ({
+  ...Object.fromEntries(Object.entries(process.env).filter(([k]) => ENV_ALLOW.test(k))),
+  HOME: home,
+  PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH ?? join(homedir(), '.cache', 'ms-playwright'),
+  CLAUDE_CONFIG_DIR: home,
+  CLAUDE_CODE_OAUTH_TOKEN: token,
+});
 
-  const args = ['-p', PROMPT, '--output-format', 'json', '--strict-mcp-config', '--setting-sources', 'project',
-    '--permission-mode', 'acceptEdits', '--allowedTools', TOOLS, ...extraArgs];
-  const t0 = Date.now();
+// Runs claude in its own process group; on timeout the whole group (Playwright/Chromium too) is SIGKILLed.
+function run(spawn, kill, args, opts, timeoutMs) {
   return new Promise((done) => {
-    const child = spawn('claude', args, { cwd: work, env: { ...cleanEnv(), CLAUDE_CONFIG_DIR: home, CLAUDE_CODE_OAUTH_TOKEN: token }, timeout: timeoutMs, maxBuffer: 64 << 20 },
-      (err, stdout) => {
-        const durationMs = Date.now() - t0;
-        let j = null;
-        try { j = JSON.parse(stdout); } catch {}
-        const error = err?.killed ? `timeout ${timeoutMs}ms` : j?.is_error ? String(j.result).slice(0, 500) : err ? err.message.slice(0, 500) : undefined;
-        done({ ok: !error, deckDir, costUsd: j?.total_cost_usd ?? null, durationMs, ...(error && { error }), ...(j && { raw: j }) });
-      });
-    child?.stdin?.end(); // claude waits 3s on an open stdin pipe
+    let out = '', err = '';
+    const child = spawn('claude', args, { ...opts, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const add = (cur, d) => (cur.length < MAX_OUT ? cur + d : cur);
+    child.stdout?.on('data', (d) => { out = add(out, d); });
+    child.stderr?.on('data', (d) => { err = add(err, d); });
+    const t = setTimeout(() => {
+      try { kill(-child.pid, 'SIGKILL'); } catch { try { child.kill('SIGKILL'); } catch {} }
+      done({ out, err, code: null, timedOut: true });
+    }, timeoutMs);
+    child.on('error', (e) => { clearTimeout(t); done({ out, err: e.message, code: null }); });
+    child.on('close', (code) => { clearTimeout(t); done({ out, err, code }); });
   });
+}
+
+async function leaksToken(dir, token) {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => []);
+  for (const e of entries) if (e.isFile() && (await readFile(join(e.parentPath, e.name))).includes(token)) return true;
+  return false;
+}
+
+/**
+ * Runs one isolated headless Claude Code session on a brief. NEVER REJECTS: every expected failure
+ * (missing token, fs error, timeout, bad output, token leak) resolves to { ok:false, error, ... }.
+ * Resolves { ok, deckDir (= outDir/deck), costUsd|null, durationMs, numTurns?, error? }, and writes
+ * outDir/deck/ plus outDir/result.json ({ ok, costUsd, durationMs, numTurns, error }, no transcript).
+ * `spawn` / `kill` are injectable for tests.
+ */
+export async function generate({ skillDir, briefPath, outDir, timeoutMs = 20 * 60_000, spawn = nodeSpawn, kill = process.kill, extraArgs = [] }) {
+  const t0 = Date.now();
+  const deckDir = resolve(outDir, 'deck');
+  const fail = (error) => ({ ok: false, deckDir, costUsd: null, durationMs: Date.now() - t0, error: String(error).slice(0, 500) });
+  let tmp;
+  try {
+    const token = await oauthToken(); // fail fast, before touching the disk
+    tmp = await mkdtemp(join(tmpdir(), 'designer-gen-'));
+    const work = join(tmp, 'work');
+    await mkdir(join(work, 'deck'), { recursive: true });
+    if (skillDir) {
+      const dst = join(work, '.claude', 'skills', 'designer');
+      await cp(skillDir, dst, { recursive: true, filter: (s) => basename(s) !== 'node_modules' });
+      // skill scripts resolve playwright/pdf-lib relative to themselves: no npm install, no network
+      await symlink(join(ROOT, 'node_modules'), join(dst, 'node_modules'));
+    }
+    await copyFile(briefPath, join(work, 'BRIEF.md'));
+    const home = await makeIsolatedHome({ dest: join(tmp, 'home') });
+
+    const args = ['-p', PROMPT, '--output-format', 'json', '--strict-mcp-config', '--setting-sources', 'project',
+      '--permission-mode', 'acceptEdits', '--allowedTools', TOOLS, ...extraArgs];
+    const { out, err, code, timedOut } = await run(spawn, kill, args, { cwd: work, env: childEnv(home, token) }, timeoutMs);
+    const durationMs = Date.now() - t0;
+    let j = null;
+    try { j = JSON.parse(out); } catch {}
+    const isResult = j?.type === 'result';
+    const error = timedOut ? `timeout ${timeoutMs}ms`
+      : !isResult ? `non-JSON output: ${(out || err).slice(0, 200)}`
+      : j.is_error ? String(j.result).slice(0, 500)
+      : code ? `exit code ${code}` : undefined;
+    const res = { ok: !error, costUsd: j?.total_cost_usd ?? null, durationMs, numTurns: j?.num_turns ?? null, ...(error && { error }) };
+
+    const resultJson = JSON.stringify(res, null, 2);
+    await rm(deckDir, { recursive: true, force: true });
+    await mkdir(outDir, { recursive: true });
+    await cp(join(work, 'deck'), deckDir, { recursive: true });
+    if (resultJson.includes(token) || (await leaksToken(deckDir, token))) {
+      await rm(deckDir, { recursive: true, force: true });
+      await rm(join(outDir, 'result.json'), { force: true });
+      return { ...fail('token leaked into output'), durationMs };
+    }
+    await writeFile(join(outDir, 'result.json'), resultJson);
+    return { ...res, deckDir };
+  } catch (e) {
+    return fail(e.message ?? e);
+  } finally {
+    if (tmp) await rm(tmp, { recursive: true, force: true }).catch(() => {});
+  }
 }
