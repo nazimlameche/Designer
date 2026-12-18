@@ -35,8 +35,14 @@ deck/
   assets/      images, stills of 3D slides (JPEG/PNG/WebP), referenced from HTML or CSS
 ```
 
-Start from `templates/base/` (copy its three files; read its comments: layouts for title,
-points, 3D, figure, chart and diagram). `runtime/` and `vendor/` are NOT copied: every script
+Start from the template, then read its comments (layouts for title, points, 3D, figure, chart
+and diagram):
+```bash
+mkdir -p deck/assets && cp <skill>/templates/base/index.html <skill>/templates/base/deck.css <skill>/templates/base/slides.js deck/
+```
+Opening `deck/index.html` from disk (`file://`) does not work (modules, importmap, and
+`runtime/`/`vendor/` live in the skill): look at the deck with `capture.mjs` (step 7).
+`runtime/` and `vendor/` are NOT copied: every script
 (check, capture, export, build, publish-prep) serves them from the skill. Keep the script and
 importmap tags exactly as in the template (`vendor/gsap.min.js`, `vendor/SplitText.min.js`,
 optional `vendor/Flip.min.js`, `runtime/deck.js`, optional `runtime/diagram.js`, then `slides.js`;
@@ -77,9 +83,12 @@ Every figure, name and quote comes from the brief; a missing one becomes a visib
 Never invent a statistic. Mark sample data as such on the slide.
 
 ### 2. Lay out the narrative
-One idea per slide, written as a sentence that asserts something ("Le rendement stagne sous
-l'objectif", not "Rendement"). That sentence is the title. Decide per slide what the click
-reveals: the steps are the talk's beats. 6 to 12 slides; split a slide that needs two ideas.
+Read `references/narrative.md`. Sort the brief into claims, on-screen evidence and notes; write
+one action title per slide (a sentence that asserts: "Le rendement stagne sous l'objectif", not
+"Rendement") and check that the titles read in sequence tell the whole story. Decide per slide
+what each click reveals: the steps are the talk's beats. Choose the structure of dense slides
+(diagram, table, matrix, steps) before splitting them. When the brief says every fact must be
+kept, every fact stays on screen; finish with the fact-coverage check of `narrative.md`.
 
 ### 3. Choose the art direction
 Read `references/art-direction.md`. Write five lines (product, character, world, moments,
@@ -132,7 +141,8 @@ PDF / PPTX on request: `references/export.md`.
 3. **Masks need line-height ≥ 1.2**: SplitText `mask: 'lines'` clips descenders below it
    (`check` reports them as clipped).
 4. **Every 3D slide has `still()`** showing an `<img class="still" … hidden>` from `assets/`.
-   Make the image with `node <skill>/scripts/still.mjs ./deck <slide> ./deck/assets/<name>.jpg`.
+   Make the image with `node <skill>/scripts/still.mjs ./deck <n> ./deck/assets/<name>.jpg`
+   (`<n>`: the slide's number, 1-based).
 5. **Three.js: `ctx.useThree().then(…)` and plain state.** Never `await ctx.useThree()` then
    add tweens to `tl` (the runtime builds and seeks the timeline synchronously: tweens added after
    an await miss `finish()`, reduced motion and the reverts). Create camera/uniform state as plain objects in `enter`, tween them in
@@ -141,7 +151,9 @@ PDF / PPTX on request: `references/export.md`.
    string: the single-file build inlines only what it sees there.
 7. **Token deviations are declared in `:root`** with a comment (`--t-figure: 280px; /* the one
    big number */`). Slide styles only use tokens.
-8. **External hosts: Google Fonts only.** No CDN, no remote image, no fetch.
+8. **External hosts: Google Fonts only.** No CDN, no remote image, no fetch in the deck. The
+   one exception is made for you: the artifact copy written by `publish-prep.mjs` loads the
+   pinned GSAP and Three.js from jsdelivr; the single-file build inlines them.
 9. **Diagram nodes are laid out, never transformed.** Every edge passed to `draw()`;
    `flow()` always through `ctx.loop`; a node shown in a step has class `dg-later`.
 10. **Setup in `enter` writes the DOM directly** (`setAttribute`, `style`), not `gsap.set()`:
@@ -182,7 +194,7 @@ those in the captures yourself.
 |---|---|
 | `node <skill>/scripts/check.mjs ./deck [--baseline-frame-ms N]` | blocking checks, JSON, exit 1 on failure |
 | `node <skill>/scripts/capture.mjs ./deck ./captures [k]` | final PNG per slide + k frames per animation |
-| `node <skill>/scripts/still.mjs ./deck <slide> <out.jpg> [--step N]` | still image of a 3D slide |
+| `node <skill>/scripts/still.mjs ./deck <n> <out.jpg> [--step N]` | still image of 3D slide n (1-based) |
 | `node <skill>/scripts/export.mjs ./deck --pdf out.pdf --pptx out.pptx` | PDF / PPTX of the final states |
 | `node <skill>/scripts/build.mjs ./deck ./deck.html` | offline single file, libs inlined |
 | `node <skill>/scripts/publish-prep.mjs ./deck ./publish [--search "…"]` | artifact-ready copy, CDN libs |
@@ -190,6 +202,7 @@ those in the captures yourself.
 ## References (read when the step says so)
 
 - `references/art-direction.md`: finding a direction from the content, tokens, the anti-slop list.
+- `references/narrative.md`: from brief to story: claims, evidence, notes, action titles, dense slides.
 - `references/ux.md`: hierarchy, density, layouts on the 1920 stage, contrast, reduced motion.
 - `references/motion.md`: purpose, easing, durations, choreography, steps, ambient.
 - `references/techniques.md`: the ambition catalog, every technique with code and cost.

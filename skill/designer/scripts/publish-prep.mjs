@@ -12,7 +12,7 @@ const PLACEHOLDER = 'TODO: two to four plain sentences on what this deck is, how
 export async function publishPrep(deckDir, outDir, { search } = {}) {
   deckDir = resolve(deckDir);
   outDir = resolve(outDir);
-  if (outDir.startsWith(deckDir + sep)) throw new Error('outDir must be outside the deck folder');
+  if (outDir === deckDir || outDir.startsWith(deckDir + sep)) throw new Error('outDir must be outside the deck folder');
   const v = JSON.parse(await readFile(join(SKILL, 'vendor/VERSIONS.json'), 'utf8'));
   const cdn = {
     'gsap.min.js': `https://cdn.jsdelivr.net/npm/gsap@${v.gsap}/dist/gsap.min.js`,

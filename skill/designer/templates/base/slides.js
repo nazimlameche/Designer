@@ -23,14 +23,22 @@ Deck.slide('points', {
   }),
 });
 
-/* 3D slide: always pair the scene with still(). Continuous motion goes through ctx.loop().
+/* 3D slide: always pair the scene with still(). The scene must show the subject (a terrain, a
+   network, a cloud of real items): no decorative shapes. Pattern from examples/showcase: plain
+   state created synchronously and tweened by tl, applied in scene.onBeforeRender; continuous
+   motion through ctx.loop(). Real scenes: examples/showcase/slides.js, examples/demo/slides.js.
 Deck.slide('scene', {
   enter(tl, ctx) {
+    const cam = (ctx.cam = { z: 14 });                 // the steps can tween ctx.cam too
     ctx.useThree().then(({ THREE, scene, camera }) => {
-      const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshNormalMaterial());
-      scene.add(mesh);
-      ctx.loop(gsap.to(mesh.rotation, { y: Math.PI * 2, duration: 40, repeat: -1, ease: 'none' }));
+      // [one point per item of the brief, laid out by its data]
+      const pos = [];
+      for (let i = 0; i < 400; i++) pos.push((i % 20) * 0.4 - 3.8, Math.floor(i / 20) * 0.4 - 3.8, 0);
+      const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: getComputedStyle(document.documentElement).getPropertyValue('--accent-2').trim(), size: 0.06 })));
+      scene.onBeforeRender = () => camera.position.set(0, 0, cam.z);
     });
+    tl.to(cam, { z: 10, duration: 2.4, ease: 'power2.inOut' }, 0);
   },
   still(ctx) { ctx.el.querySelector('.still').hidden = false; },
 });

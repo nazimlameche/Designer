@@ -20,7 +20,7 @@ Sokolovsky (@heydamir), CC-BY 4.0, plus baseline-ui rules.
 Then derive the tokens from the world: the palette from its materials and documents, type from
 its printed matter (map place names → a display serif; public signage → a grotesque sans).
 Write the five lines as the top comment of `deck.css`.
-Source: `examples/showcase/deck.css`
+Excerpt, `examples/showcase/deck.css` (top of `:root`):
 ```css
   --bg: #0b2730;        /* deep basin water */
   --accent: #ff8466;    /* survey coral: the river, the key figure, the current step */

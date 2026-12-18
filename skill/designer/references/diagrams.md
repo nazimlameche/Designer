@@ -26,7 +26,7 @@ Rules:
 
 Nodes are real HTML (`data-node="id"`), laid out with CSS grid or flex. The module draws the
 edges under them from their layout boxes. Columns by role, rows by layer.
-Source: `examples/showcase/index.html` (slide `archi`)
+Excerpt, `examples/showcase/index.html` (slide `archi`):
 ```html
 <div class="col regies">
   <div class="node regie" data-node="haut">Haut-Sorre</div>
@@ -36,7 +36,7 @@ Source: `examples/showcase/index.html` (slide `archi`)
   <div class="node layer key" data-node="donnees"><b>Données</b><span>Modèle commun, qualité, historique</span></div>
 </div>
 ```
-Source: `examples/showcase/deck.css`
+Excerpt, `examples/showcase/deck.css`:
 ```css
 .layer { height: 120px; display: grid; grid-template-columns: 220px 1fr; align-items: center; }
 .layer.key { border-color: var(--accent); height: 176px; }
@@ -48,7 +48,7 @@ tall enough: ports on one side keep 32 px apart (`PORT_GAP`), so 4 edges need ~1
 
 ## 3. Declare edges
 
-Source: `examples/showcase/slides.js` (slide `archi`)
+Excerpt, `examples/showcase/slides.js` (slide `archi`):
 ```js
 { id: 'socle', from: 'socle', to: 'donnees', dashed: true, arrow: 'none' },
 { id: 'api', from: 'donnees', to: 'usages', label: 'API' },
@@ -67,7 +67,7 @@ Source: `examples/showcase/slides.js` (slide `archi`)
 The order is the explanation. Typical sequence for layers: foundation → layers bottom-up →
 the first sources plug in → flows start → (click) the rest plug in → (click) consumers hang off
 → (click) focus on the claim.
-Source: `examples/showcase/slides.js` (slide `archi`)
+Excerpt, `examples/showcase/slides.js` (slide `archi`):
 ```js
 d.reveal(tl, ['socle', 'donnees', 'usages'], { from: 'below', stagger: 0.12, at: 0.2 });
 d.draw(tl, ['socle', 'api'], { duration: 0.5, at: '-=0.2' });

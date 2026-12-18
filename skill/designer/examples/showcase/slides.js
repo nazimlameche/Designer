@@ -11,10 +11,11 @@ const css = (name) => getComputedStyle(document.documentElement).getPropertyValu
 const lines = (el) => SplitText.create(el, { type: 'lines', mask: 'lines' }).lines;
 const fmt = (dec = 0) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 
-// Count a number up inside el, from 0 to data-to (data-dec decimals).
+// Count a number up inside el, from data-from (default 0) to data-to, data-dec decimals.
+// A rate counts from a real value (the series' first point), never through impossible ones.
 function countUp(el, duration = 1.6) {
-  const n = { v: 0 }, to = +el.dataset.to, f = fmt(+el.dataset.dec || 0);
-  return gsap.fromTo(n, { v: 0 }, { v: to, duration, ease: 'power3.out', onUpdate: () => { el.textContent = f.format(n.v); } });
+  const n = { v: 0 }, from = +el.dataset.from || 0, to = +el.dataset.to, f = fmt(+el.dataset.dec || 0);
+  return gsap.fromTo(n, { v: from }, { v: to, duration, ease: 'power3.out', onUpdate: () => { el.textContent = f.format(n.v); } });
 }
 
 // ---- Three.js helpers ---------------------------------------------------------------------------
@@ -48,11 +49,23 @@ const TERRAIN_VS = /* glsl */ `
     gl_Position = projectionMatrix * mv;
   }`;
 
+// A stage rectangle (x0, y0, x1, y1, in CSS px of the 1920x1080 stage) kept free of 3D, so text
+// never sits on live lines. Shared by the terrain and the markers.
+const CLEAR = /* glsl */ `
+  uniform vec4 uClear; uniform float uDpr;
+  // 0 inside the rectangle, 1 beyond 96 px outside it
+  float outside(vec4 r) {
+    vec2 p = vec2(gl_FragCoord.x, 1080.0 * uDpr - gl_FragCoord.y) / uDpr; // stage px, y down
+    vec2 d = max(r.xy - p, p - r.zw);
+    return smoothstep(0.0, 96.0, max(d.x, d.y));
+  }`;
+
 const TERRAIN_FS = /* glsl */ `
   uniform vec3 uInk; uniform vec3 uAccent;
   uniform vec2 uFocus; uniform float uFocusR; uniform float uReveal; uniform float uTime;
   varying vec2 vXZ; varying float vH; varying float vDepth;
   ${RIVER}
+  ${CLEAR}
   // anti-aliased iso-line of k every 1.0; fw = fwidth(k), the line is about w pixels wide
   float iso(float k, float fw, float w) { return 1.0 - min(abs(fract(k - 0.5) - 0.5) / (fw * w), 1.0); }
   void main() {
@@ -68,13 +81,17 @@ const TERRAIN_FS = /* glsl */ `
     a *= smoothstep(26.0, 10.0, vDepth);                             // fog with distance
     a *= 1.0 - smoothstep(0.25, 0.5, fw);                             // lines denser than ~2 px: fade, no moire
     a *= 1.0 - smoothstep(uReveal * 17.0 - 2.0, uReveal * 17.0, length(vXZ)); // reveal from the centre
+    a *= outside(uClear);                                            // text stays on calm ground
     vec3 c = mix(uInk, uAccent, max(focus, step(0.5, river)));
     gl_FragColor = vec4(c, a);
   }`;
 
+// Every pixel runs the contour shader: render at RES of the stage size, CSS scales it up.
+const RES = 0.5;
+
 // Uniforms are plain objects: they exist before Three.js loads, so timelines can tween them.
-const terrainUniforms = () => ({
-  uInk: { value: null }, uAccent: { value: null }, uTime: { value: 0 },
+const terrainUniforms = (clear = { x: -1e4, y: -1e4, z: -1e4, w: -1e4 }) => ({
+  uInk: { value: null }, uAccent: { value: null }, uTime: { value: 0 }, uClear: { value: clear }, uDpr: { value: RES },
   uFocus: { value: { x: -3.6, y: -6 } }, uFocusR: { value: 0.01 }, uReveal: { value: 0 }, // three takes any {x, y} for a vec2
 });
 
@@ -86,12 +103,9 @@ function terrain(THREE, u) {
   return new THREE.Mesh(g, mat);
 }
 
-const RES = 0.5;
-
 // Starts the scene once Three.js is there.
 function basinScene(ctx, u, cam) {
   ctx.useThree().then(({ THREE, renderer, scene, camera }) => {
-    // Every pixel runs the contour shader: render at RES of the stage size, CSS scales it up.
     renderer.setPixelRatio(RES);
     renderer.setSize(1920, 1080, false);
     scene.add(terrain(THREE, u));
@@ -106,7 +120,7 @@ const COVER_END = { x: 0, y: 3.2, z: 9.5, tx: 0, ty: 3.6, tz: -2 };
 Deck.slide('cover', {
   enter(tl, ctx) {
     const q = gsap.utils.selector(ctx.el);
-    const u = terrainUniforms();
+    const u = terrainUniforms({ x: 120, y: 560, z: 1000, w: 800 }); // the title's last line and the lead
     const cam = { x: 0, y: 6, z: 16, tx: 0, ty: 3.6, tz: -2 };
     basinScene(ctx, u, cam);
     tl.from(lines(q('.display')), { yPercent: 100, duration: 0.9, stagger: 0.1, ease: 'power4.out' })
@@ -119,29 +133,70 @@ Deck.slide('cover', {
   still(ctx) { ctx.el.querySelector('.still').hidden = false; },
 });
 
-// One stop per click: the camera flies, the contour lines of the stop turn coral, its caption lights.
+// The terrain's height in JS, the same formula as TERRAIN_VS: markers sit on the ground.
+const riverX = (z) => 1.6 * Math.sin(z * 0.35) + 0.6 * Math.sin(z * 0.9 + 1.0);
+function groundY(x, z) {
+  const d = x - riverX(z), valley = 1 - Math.exp(-d * d / 3);
+  const hills = 0.55 * Math.sin(x * 0.45 + 0.3) * Math.cos(z * 0.38) + 0.25 * Math.sin(x * 1.1 + z * 0.7) + 0.12 * Math.sin(x * 2.3 - z * 1.9);
+  return 1.5 * valley * (1 + hills) + 0.2 * hills;
+}
+
+// The four régies as one InstancedMesh: one draw call, one matrix and one colour per instance.
+// State is plain ({ s: height 0..1, on: muted..accent 0..1 }), applied before each render.
+const SITES = [[-4.6, -7.2], [-2.2, -4.6], [2.2, 2.2], [4.6, 4.4]]; // Haut-Sorre, Coteaux, Vallée, Confluence
+function sitePins(THREE, pins, u) {
+  const geo = new THREE.CylinderGeometry(0.09, 0.02, 0.7, 20).translate(0, 0.35, 0); // a pin, wide head up
+  const mat = new THREE.MeshBasicMaterial();
+  mat.onBeforeCompile = (sh) => { // the terrain's clear zone applies to the pins too
+    Object.assign(sh.uniforms, { uClear: u.uClear, uDpr: u.uDpr });
+    sh.fragmentShader = CLEAR + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  if (outside(uClear) < 0.5) discard;');
+  };
+  const mesh = new THREE.InstancedMesh(geo, mat, SITES.length);
+  const muted = new THREE.Color(css('--ink')), accent = new THREE.Color(css('--accent'));
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
+  const apply = () => {
+    SITES.forEach(([x, z], i) => {
+      mesh.setMatrixAt(i, m.compose(v.set(x, groundY(x, z), z), q, sc.set(1, 0.001 + pins[i].s, 1)));
+      mesh.setColorAt(i, c.lerpColors(muted, accent, pins[i].on));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.instanceColor.needsUpdate = true;
+  };
+  apply(); // before the first render: setColorAt creates instanceColor, which the shader must see when compiled
+  mesh.onBeforeRender = apply;
+  mesh.frustumCulled = false; // instances move; the geometry's bounds don't follow them
+  return mesh;
+}
+
+// One stop per click: the camera flies, the contour lines of the stop turn coral, its caption
+// lights, its régies' pins turn coral.
 const STOPS = [
-  { cam: { x: -6.5, y: 4.2, z: 1.5, tx: -5.2, ty: 0.4, tz: -5.5 }, focus: { x: -3.6, y: -6 }, r: 3.4 },
-  { cam: { x: 7.5, y: 3.8, z: 9.5, tx: 2.2, ty: 0.3, tz: 1.5 }, focus: { x: 3.4, y: 3.2 }, r: 3.6 },
-  { cam: { x: -2.5, y: 15, z: 4.5, tx: -2.5, ty: 0, tz: 0 }, focus: { x: 0, y: 0 }, r: 30 },
+  { cam: { x: -6.5, y: 4.2, z: 1.5, tx: -5.2, ty: 0.4, tz: -5.5 }, focus: { x: -3.6, y: -6 }, r: 3.4, on: [1, 1, 0, 0] },
+  { cam: { x: 7.5, y: 3.8, z: 9.5, tx: 2.2, ty: 0.3, tz: 1.5 }, focus: { x: 3.4, y: 3.2 }, r: 3.6, on: [0, 0, 1, 1] },
+  { cam: { x: -2.5, y: 15, z: 4.5, tx: -2.5, ty: 0, tz: 0 }, focus: { x: 0, y: 0 }, r: 30, on: [1, 1, 1, 1] },
 ];
 
 Deck.slide('bassin', {
   enter(tl, ctx) {
     const q = gsap.utils.selector(ctx.el);
-    const u = (ctx.u = terrainUniforms());
+    // Custom state lives on ctx (a fresh object per visit): the steps read ctx.cam, ctx.u, ctx.pins.
+    const u = (ctx.u = terrainUniforms({ x: 0, y: 960, z: 1920, w: 1200 })); // the foot band
     u.uReveal.value = 1;
     const cam = (ctx.cam = { ...COVER_END });
+    const pins = (ctx.pins = SITES.map(() => ({ s: 0, on: 0 })));
     basinScene(ctx, u, cam);
+    ctx.useThree().then(({ THREE, scene }) => scene.add(sitePins(THREE, pins, u)));
     tl.to(cam, { tx: -2.6, x: -2.6, ty: 1.2, duration: 1.4, ease: 'power2.inOut' }, 0) // make room for the panel
       .from(q('.panel'), { xPercent: -8, opacity: 0, duration: 0.8, ease: 'power3.out' }, 0.2)
-      .from(lines(q('.title')), { yPercent: 100, duration: 0.8, stagger: 0.08, ease: 'power4.out' }, 0.3);
+      .from(lines(q('.title')), { yPercent: 100, duration: 0.8, stagger: 0.08, ease: 'power4.out' }, 0.3)
+      .to(pins, { s: 1, duration: 0.8, stagger: 0.12, ease: 'power3.out' }, 0.8);
   },
   steps: STOPS.map((stop, i) => (tl, ctx) => {
     const items = ctx.el.querySelectorAll('.tour li');
     tl.to(ctx.cam, { ...stop.cam, duration: 2, ease: 'power2.inOut' }, 0)
       .to(ctx.u.uFocus.value, { x: stop.focus.x, y: stop.focus.y, duration: 2, ease: 'power2.inOut' }, 0)
       .to(ctx.u.uFocusR, { value: stop.r, duration: 1.2, ease: 'power2.out' }, 0.6)
+      .to(ctx.pins, { on: (j) => stop.on[j], duration: 0.6, ease: 'power2.out' }, 0.8)
       .to(items[i], { opacity: 1, borderLeftColor: css('--accent'), duration: 0.6, ease: 'power3.out' }, 0.4);
     if (i) tl.to(items[i - 1], { borderLeftColor: css('--hair'), duration: 0.6 }, 0.4);
   }),
@@ -295,8 +350,9 @@ Deck.slide('chantiers', {
       // so going back reverts it with the Flip.
       tl.set(grid, { attr: { 'data-layout': 'ranked' }, immediateRender: true });
       tl.add(Flip.from(state, { duration: 1.1, ease: 'power3.inOut', stagger: 0.05 }), 0)
-        // small labels sit out the crossing, so moving cards never show two texts on top of each other
-        .fromTo(grid.querySelectorAll('span, em'), { opacity: 0 }, { opacity: 1, duration: 0.4, ease: 'power2.out' }, 0.9);
+        // every label sits out the crossing (only the bars travel), so two texts never overlap
+        .to(grid.querySelectorAll('b, span, em'), { opacity: 0, duration: 0.15, ease: 'power1.in' }, 0)
+        .to(grid.querySelectorAll('b, span, em'), { opacity: 1, duration: 0.4, ease: 'power2.out' }, 1.35); // after the last card lands (1.1 s + 5 × 0.05 s)
     },
   ],
 });
@@ -408,6 +464,8 @@ Deck.slide('rendement', {
 
 // ---- 8. The ask: the platform as an exploded CSS 3D stack, one layer per decision ----------------
 
+const LIFT = 64; // px of translateZ; the gap between layers (deck.css) is 240
+
 Deck.slide('socle', {
   enter(tl, ctx) {
     const q = gsap.utils.selector(ctx.el);
@@ -416,13 +474,14 @@ Deck.slide('socle', {
       .from(q('.plane'), { z: 0, opacity: 0, duration: 1, stagger: 0.12, ease: 'power3.out' }, 0.2)
       .from(q('.asks li'), { opacity: 0, y: 16, duration: 0.5, stagger: 0.1, ease: 'power3.out' }, 0.6);
   },
-  // One decision per click: its layer lifts and turns coral, the other two step back.
+  // One decision per click: its ask lights up and stays lit (the slide ends with all three even),
+  // its layer lifts and turns coral while the previous one settles back.
   steps: [0, 1, 2].map((i) => (tl, ctx) => {
     const q = gsap.utils.selector(ctx.el);
     const planes = q('.plane'), asks = q('.asks li');
     tl.to(planes, { borderColor: (j) => (j === i ? css('--accent') : css('--hair')), duration: 0.5 }, 0)
-      .to(planes[i], { z: `+=${60}`, duration: 0.6, ease: 'power3.out' }, 0)
-      .to(asks, { color: (j) => (j === i ? css('--ink') : css('--muted')), duration: 0.5 }, 0);
-    if (i) tl.to(planes[i - 1], { z: `-=${60}`, duration: 0.6, ease: 'power3.out' }, 0);
+      .to(planes[i], { z: `+=${LIFT}`, duration: 0.6, ease: 'power3.out' }, 0)
+      .to(asks[i], { color: css('--ink'), duration: 0.5 }, 0);
+    if (i) tl.to(planes[i - 1], { z: `-=${LIFT}`, duration: 0.6, ease: 'power3.out' }, 0);
   }),
 });

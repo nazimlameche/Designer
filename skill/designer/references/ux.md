@@ -8,12 +8,17 @@ A slide is read from 5 metres in 5 seconds while someone talks. Everything below
   l'objectif"). Topic titles ("Rendement") are a draft.
 - Three levels at most: title, one hero (figure, chart, diagram, scene), supporting text.
 - The hero takes the space. Supporting text sits beside or under it, never competes in size.
-- Size ratio between levels ≥ 1.5 (the token scale: 24 / 32 / 44 / 64 / 96 / 176 px).
+- Skip a step of the type scale between levels (24 / 32 / 44 / 64 / 96 / 176 px): title 96
+  over text 44, figure 176 over caption 44. Adjacent steps (24 → 32) are too close to read as
+  two levels; use them for text and its labels.
 - Emphasis by one means at a time: the accent colour OR weight OR size, not all three.
 
 ## Density
 
-- ≤ 40 words of visible text per content slide (notes carry the rest, in `<aside class="notes">`).
+- Aim for ≤ 40 words of running text per slide; notes (`<aside class="notes">`) carry what the
+  speaker *says*, never facts the audience must see. When the brief has more facts than that,
+  structure them (table, matrix, diagram, step reveal) instead of moving them to notes:
+  `narrative.md`.
 - ≤ 5 items in a list; a list of 6+ is a table, a grid or two slides.
 - One chart per slide; one diagram per slide.
 - Empty space is structure: a slide 40 % empty reads faster than one filled edge to edge.

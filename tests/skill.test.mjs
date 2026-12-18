@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { check } from '../skill/designer/scripts/check.mjs';
 
 const SKILL = 'skill/designer';
-const REFS = ['motion', 'ux', 'art-direction', '3d', 'dataviz', 'export', 'diagrams', 'techniques'];
+const REFS = ['motion', 'ux', 'art-direction', '3d', 'dataviz', 'export', 'diagrams', 'techniques', 'narrative'];
 const read = (f) => readFileSync(join(SKILL, f), 'utf8');
 const lines = (s) => s.split('\n').length;
 const skillMd = () => read('SKILL.md');
@@ -71,9 +71,13 @@ test('code examples in references name their source file and match it', () => {
       const [, before, , code] = m;
       const src = /\b(examples\/(?:demo|showcase)\/[\w./-]+\.(?:js|css|html))/.exec(before)?.[1];
       assert.ok(src, `${r}.md: a code block has no source line above it:\n${code.slice(0, 120)}`);
-      const file = read(src).split('\n').map((l) => l.trim());
-      const own = code.split('\n').map((l) => l.trim()).filter((l) => l.length > 24 && !l.startsWith('//') && !l.startsWith('/*'));
-      assert.ok(own.some((l) => file.includes(l)), `${r}.md: block from ${src} shares no line with it:\n${code.slice(0, 120)}`);
+      const file = new Set(read(src).split('\n').map((l) => l.trim()));
+      const lines = code.split('\n').map((l) => l.trim()).filter(Boolean);
+      const found = lines.filter((l) => file.has(l)).length;
+      // A block is the real code (>= 60 % of its lines verbatim in the file), or says it is an excerpt
+      // and still shares a line with the file.
+      if (/excerpt/i.test(before)) assert.ok(found > 0, `${r}.md: excerpt from ${src} shares no line with it:\n${code.slice(0, 120)}`);
+      else assert.ok(found / lines.length >= 0.6, `${r}.md: block from ${src} only ${found}/${lines.length} lines verbatim (label it "Excerpt"):\n${code.slice(0, 160)}`);
     }
   }
 });
@@ -105,6 +109,10 @@ test('publish-prep: no vendor/, pinned CDN urls, runtime copied, search meta', a
     assert.match(html, /https:\/\/cdn\.jsdelivr\.net\/npm\/gsap@3\.15\.1\/dist\/Flip\.min\.js/);
     assert.match(html, /"three":\s*"https:\/\/cdn\.jsdelivr\.net\/npm\/three@0\.187\.0\/build\/three\.module\.js"/);
     assert.match(html, /<title>[^<]*<\/title>\s*<meta name="claude:search" content="[^"]+">/);
+    const deck = join(SKILL, 'examples/showcase');
+    for (const bad of [deck, join(deck, 'publish')]) {
+      assert.throws(() => execFileSync('node', [join(SKILL, 'scripts/publish-prep.mjs'), deck, bad], { stdio: 'pipe' }), bad);
+    }
   } finally {
     await rm(out, { recursive: true, force: true });
   }

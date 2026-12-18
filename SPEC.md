@@ -36,6 +36,7 @@ Succès = sur les mêmes briefs, la meilleure version du skill bat nettement la 
 - Une animation gratuite, qui ne sert pas le propos, ou une boucle permanente à côté du texte.
 - Un « look IA » : dégradés violets, glows, texte en dégradé, emojis en guise d'icônes, eyebrows en capitales espacées.
 - Un deck qui dépend d'un CDN : les libs sont livrées avec le deck.
+  *Amendement du 2026-12-18 :* la version hors ligne (`build.mjs`, un seul fichier) intègre les libs. La copie publiée en artefact claude.ai (`publish-prep.mjs`) charge GSAP et Three.js depuis jsdelivr, en versions épinglées (`vendor/VERSIONS.json`), car les fichiers minifiés (1,5 Mo) ne peuvent pas être publiés sans être lus. Tout autre CDN reste interdit.
 - Un skill qui gonfle de run en run jusqu'à se contredire.
 - Un skill sur-ajusté aux briefs du benchmark.
 - Des statistiques ou citations inventées : les chiffres absents du brief deviennent des `[placeholders]`.
@@ -43,7 +44,7 @@ Succès = sur les mêmes briefs, la meilleure version du skill bat nettement la 
 ## 3. Contraintes
 
 **Plateforme artefact** (vérifiées dans le guide du serveur claude-artifacts) :
-- Scripts autorisés : inline, fichiers propres à l'artefact ou CDN de la liste blanche. On utilise les **fichiers propres** (décision : libs intégrées).
+- Scripts autorisés : inline, fichiers propres à l'artefact ou CDN de la liste blanche. On utilise les **fichiers propres** (décision : libs intégrées). Amendé le 2026-12-18 : pour l'artefact, GSAP et Three.js viennent de jsdelivr (liste blanche), versions épinglées ; voir §2.
 - Images en `data:` ou en fichiers de l'artefact. Pas d'images distantes.
 - Le cadre est sandboxé : `window.print`, les téléchargements et les popups sont bloqués. **L'export PDF/PPTX ne peut donc pas être un bouton dans le deck** : c'est la pipeline locale qui le produit.
 - Le hash `#slide-3` est autorisé (lettres, chiffres, tirets), pas les query strings.

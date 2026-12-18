@@ -28,7 +28,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     options: { step: { type: 'string' } },
   });
   if (positionals.length < 3) {
-    console.error('usage: node still.mjs <deckDir> <slide> <out.jpg> [--step N]');
+    console.error('usage: node still.mjs <deckDir> <n> <out.jpg> [--step N]   (n: slide number, 1-based)');
     process.exit(1);
   }
   const [dir, n, out] = positionals;
