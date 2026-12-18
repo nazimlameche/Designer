@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bassin de la Sorre, une plateforme de données commune</title>
+  <meta name="claude:search" content="Deck animé de huit slides qui présente une plateforme de données commune à quatre régies de l'eau, sur un bassin versant fictif. Relief en courbes de niveau en 3D, nuage de capteurs qui se réordonne, schéma d'architecture en couches, carte du réseau, courbe de rendement. Vitrine des techniques du skill Designer, données d'exemple.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400&family=Public+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="runtime/deck.css">
+  <link rel="stylesheet" href="deck.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+  <div class="deck">
+    <div class="stage">
+
+      <!-- 1. Three.js: custom contour shader, camera dolly on enter -->
+      <section class="slide s-cover" id="cover">
+        <img class="still" src="assets/cover-terrain.jpg" alt="Relief du bassin de la Sorre dessiné en courbes de niveau, la rivière en corail" hidden>
+        <div class="cover-text">
+          <p class="meta">Comité syndical, juin 2027</p>
+          <h1 class="display">Le bassin de la Sorre</h1>
+          <p class="lead">Quatre régies de l’eau, une plateforme de données commune</p>
+        </div>
+        <p class="tag">Données d’exemple</p>
+        <aside class="notes">Le relief du bassin, en courbes de niveau. La rivière en corail : c’est elle que les quatre régies partagent.</aside>
+      </section>
+
+      <!-- 2. Same scene, camera choreographed step by step; the cut from slide 1 is seamless -->
+      <section class="slide s-bassin" id="bassin">
+        <img class="still" src="assets/bassin-terrain.jpg" alt="Le bassin vu du dessus, toutes les courbes de niveau en corail" hidden>
+        <div class="panel">
+          <h2 class="title">Un bassin, quatre régies</h2>
+          <ol class="tour">
+            <li><b>Amont</b><span>Haut-Sorre et Coteaux, 9&#8239;800 abonnés, réseaux ruraux longs</span></li>
+            <li><b>Aval</b><span>Vallée et Confluence, 31&#8239;400 abonnés, réseaux denses</span></li>
+            <li><b>Ensemble</b><span>Une seule ressource, mais quatre façons de la mesurer</span></li>
+          </ol>
+        </div>
+        <footer class="foot"><span>Bassin de la Sorre · données d’exemple</span></footer>
+        <aside class="notes">Un clic par étape : la caméra va à l’amont, puis à l’aval, puis remonte au-dessus du bassin.</aside>
+      </section>
+
+      <!-- 3. Three.js points: 1 240 sensors morph from four clusters to one grid -->
+      <section class="slide s-capteurs" id="capteurs">
+        <img class="still" src="assets/capteurs-grid.jpg" alt="1 240 points rangés en une seule grille, par régie" hidden>
+        <div class="panel">
+          <p class="big"><span class="count" data-to="1240">1&#8239;240</span></p>
+          <h2 class="lead">capteurs, quatre formats de données</h2>
+          <p class="after">Un modèle commun&#8239;: chaque mesure au même format, rangée au même endroit</p>
+        </div>
+        <footer class="foot"><span>Un point par capteur · données d’exemple</span></footer>
+        <aside class="notes">Chaque point est un capteur. Au clic, les quatre nuages se rangent dans une seule grille : c’est le modèle commun.</aside>
+      </section>
+
+      <!-- 4. Diagram: layers, régies plugging in, flows, focus -->
+      <section class="slide s-archi" id="archi">
+        <h2 class="title">La plateforme, couche par couche</h2>
+        <div class="arch">
+          <div class="col regies">
+            <div class="node regie" data-node="haut">Haut-Sorre</div>
+            <div class="node regie" data-node="coteaux">Coteaux</div>
+            <div class="node regie dg-later" data-node="vallee">Vallée</div>
+            <div class="node regie dg-later" data-node="confluence">Confluence</div>
+          </div>
+          <div class="col layers">
+            <div class="node layer" data-node="usages"><b>Usages</b><span>Tableaux de bord, alertes, facturation</span></div>
+            <div class="node layer key" data-node="donnees"><b>Données</b><span>Modèle commun, qualité, historique</span></div>
+            <div class="node layer" data-node="socle"><b>Socle</b><span>Hébergement, sécurité, accès</span></div>
+          </div>
+          <div class="col uses">
+            <div class="node use dg-later" data-node="elus">Élus</div>
+            <div class="node use dg-later" data-node="exploit">Exploitation</div>
+            <div class="node use dg-later" data-node="abonnes">Abonnés</div>
+          </div>
+        </div>
+        <footer class="foot"><span>Bassin de la Sorre</span></footer>
+        <aside class="notes">Le socle d’abord. Clic 1 : les deux régies de l’aval se branchent. Clic 2 : les usages. Clic 3 : tout passe par la couche données.</aside>
+      </section>
+
+      <!-- 5. SplitText headline, Flip from a grid by theme to a ranked list -->
+      <section class="slide s-chantiers" id="chantiers">
+        <h2 class="title">Six chantiers, dans l’ordre où ils rapportent</h2>
+        <div class="cards" data-layout="themes">
+          <article class="card" style="--rank:2; --v:0.78"><b>Télérelève des compteurs</b><span>Compteurs</span><i class="gain"><em>410&#8239;k€</em></i></article>
+          <article class="card" style="--rank:5; --v:0.27"><b>Portail des abonnés</b><span>Compteurs</span><i class="gain"><em>140&#8239;k€</em></i></article>
+          <article class="card top" style="--rank:1; --v:1"><b>Recherche de fuites</b><span>Réseau</span><i class="gain"><em>520&#8239;k€</em></i></article>
+          <article class="card" style="--rank:3; --v:0.6"><b>Modulation de pression</b><span>Réseau</span><i class="gain"><em>310&#8239;k€</em></i></article>
+          <article class="card" style="--rank:4; --v:0.42"><b>Référentiel unique</b><span>Données</span><i class="gain"><em>220&#8239;k€</em></i></article>
+          <article class="card" style="--rank:6; --v:0.17"><b>Rapport annuel automatisé</b><span>Données</span><i class="gain"><em>90&#8239;k€</em></i></article>
+        </div>
+        <footer class="foot"><span>Économie annuelle estimée · données d’exemple</span></footer>
+        <aside class="notes">D’abord par thème, comme on les a recensés. Au clic, on les range par économie annuelle : la recherche de fuites passe devant.</aside>
+      </section>
+
+      <!-- 6. SVG: rivers draw, masked reveal, filter, path morph -->
+      <section class="slide s-reseau" id="reseau">
+        <div class="panel">
+          <h2 class="title">Interconnecter, c’est couvrir le bassin</h2>
+          <p class="legend now"><i></i>Secours mutuel possible en 2027</p>
+          <p class="legend later"><i></i>Avec trois interconnexions en 2030</p>
+        </div>
+        <svg class="map" viewBox="0 0 960 860" aria-label="Carte du bassin : la zone de secours mutuel s’étend en 2030" role="img">
+          <defs>
+            <pattern id="hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="14" class="hatch-line"/>
+            </pattern>
+            <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/>
+              <feDisplacementMap in="SourceGraphic" scale="6"/>
+            </filter>
+            <mask id="spread" maskUnits="userSpaceOnUse" x="0" y="0" width="960" height="860">
+              <circle class="spread" cx="520" cy="470" r="0" fill="#fff"/>
+            </mask>
+          </defs>
+          <g mask="url(#spread)">
+            <path class="zone-fill" fill="url(#hatch)"/>
+            <path class="zone-line"/>
+          </g>
+          <g class="rivers" filter="url(#ink)">
+            <path pathLength="1" class="river main" d="M60 120 C180 160 220 260 300 300 S420 380 520 470 S700 600 760 700 S860 800 920 830"/>
+            <path pathLength="1" class="river" d="M200 40 C230 120 260 200 300 300"/>
+            <path pathLength="1" class="river" d="M420 140 C440 240 470 360 520 470"/>
+            <path pathLength="1" class="river" d="M880 360 C800 420 720 520 640 580"/>
+            <path pathLength="1" class="river" d="M260 640 C380 600 520 560 640 580"/>
+            <path pathLength="1" class="river" d="M720 180 C700 280 600 360 560 420"/>
+          </g>
+          <g class="plants">
+            <circle cx="300" cy="300" r="10"/><circle cx="520" cy="470" r="10"/><circle cx="640" cy="580" r="10"/><circle cx="760" cy="700" r="10"/>
+          </g>
+        </svg>
+        <footer class="foot"><span>Bassin de la Sorre · données d’exemple</span></footer>
+        <aside class="notes">Les rivières se tracent, puis la zone de secours mutuel s’étend depuis l’usine centrale. Au clic, la zone de 2030.</aside>
+      </section>
+
+      <!-- 7. Animated chart: nested timelines, line draw, count-up, projection step -->
+      <section class="slide s-rendement" id="rendement">
+        <header class="chart-head">
+          <h2 class="title">Le rendement stagne sous l’objectif</h2>
+          <p class="kpi"><span class="count" data-to="78.6" data-dec="1">78,6</span>&#8239;%<small>en 2026</small></p>
+        </header>
+        <svg class="chart" viewBox="0 0 1600 600" role="img" aria-label="Rendement du réseau de 2019 à 2026 : de 76,1 à 78,6 %, objectif 85 %, projection 84 % en 2030">
+          <defs><clipPath id="proj-reveal"><rect class="proj-clip" x="0" y="0" width="0" height="600"/></clipPath></defs>
+          <g class="grid"></g>
+          <path class="target"/>
+          <text class="target-label" text-anchor="end">Objectif 85&#8239;%</text>
+          <path class="line" pathLength="1"/>
+          <path class="proj" clip-path="url(#proj-reveal)"/>
+          <g class="dots"></g>
+          <text class="proj-label" text-anchor="end">84&#8239;% en 2030 avec la plateforme</text>
+        </svg>
+        <footer class="foot"><span>Rendement moyen des quatre régies, en % · données d’exemple</span></footer>
+        <aside class="notes">La courbe se trace année par année. Au clic, la projection avec la plateforme.</aside>
+      </section>
+
+      <!-- 8. CSS 3D: an exploded stack that assembles on a step -->
+      <section class="slide s-socle" id="socle">
+        <div class="ask">
+          <h2 class="title">Ce que nous demandons au comité</h2>
+          <ol class="asks">
+            <li>Lancer le socle commun en septembre</li>
+            <li>Brancher les quatre régies d’ici fin 2028</li>
+            <li>Ouvrir les tableaux de bord aux élus</li>
+          </ol>
+        </div>
+        <div class="stack3d" aria-hidden="true">
+          <div class="tilt">
+            <div class="plane p1"><span>Socle</span></div>
+            <div class="plane p2"><span>Données</span></div>
+            <div class="plane p3"><span>Usages</span></div>
+          </div>
+        </div>
+        <footer class="foot"><span>Bassin de la Sorre</span></footer>
+        <aside class="notes">Trois décisions. Au clic, les trois couches se referment en un seul socle.</aside>
+      </section>
+
+    </div>
+  </div>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/SplitText.min.js"></script>
+  <script src="vendor/Flip.min.js"></script>
+  <script src="runtime/deck.js"></script>
+  <script src="runtime/diagram.js"></script>
+  <script src="slides.js"></script>
+</body>
+</html>

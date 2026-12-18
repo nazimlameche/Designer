@@ -1,0 +1,203 @@
+---
+name: designer
+description: Builds animated presentation decks as HTML artifacts with GSAP, Three.js and SVG, paced by the speaker, click by click. Use for any deck, présentation, pitch, rapport ou projet en slides animées, keynote or slide deck, when the user wants motion design, animated diagrams or architecture schemas, data visualization, or 3D. Also exports the deck to PDF or PPTX.
+---
+
+# Designer
+
+You make one deck: a bespoke HTML page of 1920×1080 slides, navigated with the keyboard or a
+click, where every animation carries the talk. The runtime, the checks and the export are done;
+your job is the story, the art direction and the choreography.
+
+**Ambition.** The bar is a studio deck, not a template. The 3D swell of `examples/demo/` is a
+floor. Use what the stack allows when it serves the point: SplitText and Flip, path morphing,
+nested timelines, shaders, particles, choreographed cameras, SVG drawing, masks, CSS 3D, animated
+diagrams. `examples/showcase/` proves each one works and passes the checks; copy from it.
+Ambition is judged as *controlled*: one strong moment per slide, never an effect for its own sake.
+
+**Paths.** `<skill>` below is this skill's folder (the one holding this file). Commands run from
+the user's working folder; the deck lives in `./deck/`.
+
+## First use
+
+```bash
+[ -d <skill>/node_modules ] || (cd <skill> && npm install)
+npx --prefix <skill> playwright install chromium   # only if a script says the browser is missing
+```
+
+## The deck contract
+
+```
+deck/
+  index.html   <section class="slide" id="…"> per slide inside .deck > .stage, notes in <aside class="notes">
+  deck.css     tokens in :root (colours, fonts, type scale, spacing) + slide styles
+  slides.js    one Deck.slide(id, {…}) per slide
+  assets/      images, stills of 3D slides (JPEG/PNG/WebP), referenced from HTML or CSS
+```
+
+Start from `templates/base/` (copy its three files; read its comments: layouts for title,
+points, 3D, figure, chart and diagram). `runtime/` and `vendor/` are NOT copied: every script
+(check, capture, export, build, publish-prep) serves them from the skill. Keep the script and
+importmap tags exactly as in the template (`vendor/gsap.min.js`, `vendor/SplitText.min.js`,
+optional `vendor/Flip.min.js`, `runtime/deck.js`, optional `runtime/diagram.js`, then `slides.js`;
+importmap `"three": "./vendor/three.module.min.js"`).
+
+Runtime API (`runtime/deck.js`, classic script, global `Deck`):
+
+```js
+Deck.slide('cover', {
+  enter(tl, ctx) {},          // entrance, built on a fresh GSAP timeline when the slide opens
+  steps: [(tl, ctx) => {}],   // one per click; each gets its own timeline
+  leave(ctx) {},              // optional cleanup (the runtime already reverts timelines, kills loops, disposes Three.js)
+  still(ctx) {},              // 3D slides: show the fallback image (export, reduced motion, no WebGL)
+});
+// ctx = { el, reduced, three, useThree(), loop(tween) }
+```
+
+- Navigation: → / space / click advance one step, then the next slide; ← goes back and
+  **reverts** the last step's timeline; Home / End; hash `#slide-N`. Nothing plays on its own.
+- `tl.revert()` on going back: so state must live in tweens. Prefer `tl.from()` / `fromTo()`;
+  for things hidden until a step, hide them in CSS and `tl.to()` them in the step.
+- `ctx.useThree()` → `Promise<{ renderer, scene, camera, THREE }>`; never resolves without WebGL or
+  under reduced motion (it calls `still()` instead), so no null checks.
+- `ctx.loop(tween)`: an ambient repeating tween; paused under reduced motion, killed on leave.
+- Reduced motion: every slide opens in its final state (all steps played).
+- `window.__deck`: `goTo(n, step)`, `finish()`, `count()`, `info()`, `timelines()`; for the scripts.
+
+Diagram module (`runtime/diagram.js`, global `Diagram`): nodes are your HTML (`data-node="id"`),
+edges are SVG drawn under them. `Diagram.create(slideEl, { edges })`, then `d.draw(tl, ids)`,
+`d.reveal(tl, ids)`, `d.flow(id)` (pass to `ctx.loop`), `d.focus(tl, ids|null)`, `d.layout()`.
+Full guide: `references/diagrams.md`.
+
+## Workflow
+
+### 1. Understand the brief
+Audience, goal (what they must decide or remember), tone, duration, the data you are given.
+Every figure, name and quote comes from the brief; a missing one becomes a visible `[placeholder]`.
+Never invent a statistic. Mark sample data as such on the slide.
+
+### 2. Lay out the narrative
+One idea per slide, written as a sentence that asserts something ("Le rendement stagne sous
+l'objectif", not "Rendement"). That sentence is the title. Decide per slide what the click
+reveals: the steps are the talk's beats. 6 to 12 slides; split a slide that needs two ideas.
+
+### 3. Choose the art direction
+Read `references/art-direction.md`. Write five lines (product, character, world, moments,
+signature), then set the tokens in `deck.css` `:root`: palette from the world, two families
+(display + text, Google Fonts only), type scale, spacing. A user template replaces this step:
+keep its tokens.
+
+### 4. Build the slides
+HTML and CSS first, no motion. Lay everything out with flex/grid inside the slide's padding,
+never with pixel-positioned text. Check density: a slide reads in 5 seconds. Read
+`references/ux.md` (hierarchy, density, contrast) and, for a schema, `references/diagrams.md`;
+for a chart, `references/dataviz.md`.
+
+### 5. Choreograph
+Read `references/motion.md`. Per slide: what moves first (the hero), in what order, on which
+click. Entrances ease out, 0.4–0.9 s, staggers under 0.5 s in total. Ambient loops only slow,
+far from text, through `ctx.loop`.
+
+### 6. Add 3D, data and advanced techniques where they serve
+Pick from `references/techniques.md`: technique → when it serves → code → cost. 3D in
+`references/3d.md`; one or two 3D scenes per deck is plenty. Each must show something true
+(the territory, the flow, the shape of the data), never decoration.
+
+### 7. Check yourself
+```bash
+node <skill>/scripts/check.mjs ./deck          # must print "passed": true; exit code 0
+node <skill>/scripts/capture.mjs ./deck ./captures 3
+```
+Then LOOK at every PNG in `./captures` (final states `sNN.png`, in-between frames
+`sNN-aK-fI.png`): overlaps, text over busy zones, empty bands, crowded diagrams, frames where
+two texts cross. Fix and re-run until the checks pass and the captures look designed.
+
+### 8. Publish
+```bash
+node <skill>/scripts/publish-prep.mjs ./deck ./publish --search "Two to four plain sentences: what the deck is, how it looks, other names for it."
+```
+It copies the deck and the skill's `runtime/`, points the vendor libs to pinned jsdelivr URLs
+(the artifact may load them; `vendor/` is never published), and writes `<meta name="claude:search">`.
+Read the files it lists (runtime included: published files must have been read), then call
+`publish_files` with every file of `./publish` (`as` = its path relative to `./publish`,
+`path` = its absolute path) and a title. Give the user the link.
+No `publish_files` tool (headless run): stop at a checked `./deck/`, and say so.
+Offline single file on request: `node <skill>/scripts/build.mjs ./deck ./deck.html`.
+PDF / PPTX on request: `references/export.md`.
+
+## Rules learned the hard way
+
+1. **Text ≥ 24 px** on the 1920 stage, labels and footers included. Use the `--t-*` scale.
+2. **WCAG AA**: 4.5:1 for text, 3:1 from 24 px bold / 32 px regular up. Check accent-on-surface.
+3. **Masks need line-height ≥ 1.2**: SplitText `mask: 'lines'` clips descenders below it
+   (`check` reports them as clipped).
+4. **Every 3D slide has `still()`** showing an `<img class="still" … hidden>` from `assets/`.
+   Make the image with `node <skill>/scripts/still.mjs ./deck <slide> ./deck/assets/<name>.jpg`.
+5. **Three.js: `ctx.useThree().then(…)` and plain state.** Never `await ctx.useThree()` then
+   add tweens to `tl` (the runtime builds and seeks the timeline synchronously: tweens added after
+   an await miss `finish()`, reduced motion and the reverts). Create camera/uniform state as plain objects in `enter`, tween them in
+   `tl`, apply them in `scene.onBeforeRender`. Continuous motion via `ctx.loop`.
+6. **Assets are referenced from HTML or CSS** (`<img src>`, `url()`), never only from a JS
+   string: the single-file build inlines only what it sees there.
+7. **Token deviations are declared in `:root`** with a comment (`--t-figure: 280px; /* the one
+   big number */`). Slide styles only use tokens.
+8. **External hosts: Google Fonts only.** No CDN, no remote image, no fetch.
+9. **Diagram nodes are laid out, never transformed.** Every edge passed to `draw()`;
+   `flow()` always through `ctx.loop`; a node shown in a step has class `dg-later`.
+10. **Setup in `enter` writes the DOM directly** (`setAttribute`, `style`), not `gsap.set()`:
+    `set()` does not render while the global timeline is paused (how capture takes frames).
+11. **Stroke drawing with `pathLength="1"`** needs `autoRound: false` on the
+    `strokeDashoffset` tween, or GSAP rounds it to 0 or 1 px and the line pops.
+12. **A layout change in a step is a tween** (`tl.set(el, { attr: {…}, immediateRender: true })`)
+    so going back undoes it. With Flip, also record the targets' `style` first (see techniques).
+13. **No text over a live canvas** where lines run: `check` cannot measure contrast on a canvas.
+    Give text calm space or a solid panel.
+14. **Text on CSS 3D planes**: give it horizontal padding (glyph overhang trips the overflow check).
+15. **No permanent loop next to text.** Ambient motion is slow (≥ 8 s cycles), discreet, away from
+    reading zones, and stops with the slide (`ctx.loop`).
+16. **Notes**: every slide has `<aside class="notes">` with what to say and what each click does.
+
+## When `check` fails
+
+| check | message | fix |
+|---|---|---|
+| console | an error text | open the slide, fix the JS; a 404 means a missing asset or typo in a path |
+| network | a URL | remove it: local file in `assets/`, or Google Fonts only |
+| overflow | `wider than its box` / `clipped` / `outside the 1920x1080 stage` | shorten the text, widen the box, allow wrapping; for `clipped` under a mask raise line-height to 1.2+; check `max-width` in ch |
+| text-size | `NNpx < 24px` | raise to `--t-xs` (24 px) or more; SVG text counts at its rendered size (viewBox scale) |
+| contrast | `ratio < min` | darken/lighten the token; muted text on surface is the usual culprit; opacity on text counts |
+| edges | `edge X never drawn` | pass it to `d.draw()` in enter or a step |
+| fps | frame time vs baseline | lighter scene: fewer vertices, lower `setPixelRatio`, fewer particles (`references/3d.md`) |
+| reduced-motion | `opacity A instead of B` | the final state must not depend on a loop or a JS timer; put reveals in `tl`, hidden state in CSS |
+| navigation | `walk stopped at N:S` | a step throws or a timeline never ends (`repeat: -1` in `tl` instead of `ctx.loop`) |
+| export | PDF error | usually a console error on one slide; fix that first |
+| weight | `> 3 MB` | compress stills (JPEG q≈80, 1920 wide), drop unused assets |
+
+`skipped.contrast` counts texts over images or canvases that the check could not measure: look at
+those in the captures yourself.
+
+## Commands
+
+| command | what |
+|---|---|
+| `node <skill>/scripts/check.mjs ./deck [--baseline-frame-ms N]` | blocking checks, JSON, exit 1 on failure |
+| `node <skill>/scripts/capture.mjs ./deck ./captures [k]` | final PNG per slide + k frames per animation |
+| `node <skill>/scripts/still.mjs ./deck <slide> <out.jpg> [--step N]` | still image of a 3D slide |
+| `node <skill>/scripts/export.mjs ./deck --pdf out.pdf --pptx out.pptx` | PDF / PPTX of the final states |
+| `node <skill>/scripts/build.mjs ./deck ./deck.html` | offline single file, libs inlined |
+| `node <skill>/scripts/publish-prep.mjs ./deck ./publish [--search "…"]` | artifact-ready copy, CDN libs |
+
+## References (read when the step says so)
+
+- `references/art-direction.md`: finding a direction from the content, tokens, the anti-slop list.
+- `references/ux.md`: hierarchy, density, layouts on the 1920 stage, contrast, reduced motion.
+- `references/motion.md`: purpose, easing, durations, choreography, steps, ambient.
+- `references/techniques.md`: the ambition catalog, every technique with code and cost.
+- `references/diagrams.md`: choosing, composing and choreographing architecture schemas.
+- `references/3d.md`: Three.js scenes, shaders, particles, cameras, stills, performance.
+- `references/dataviz.md`: choosing the chart, drawing it, animating data honestly.
+- `references/export.md`: PDF, PPTX, single file, publication.
+
+Examples: `examples/demo/` (human-validated bar: light, nautical, one 3D swell) and
+`examples/showcase/` (one advanced technique per slide). Read their `slides.js` before writing yours.
+`LEARNINGS.md` holds lessons from earlier runs: read it before step 3.

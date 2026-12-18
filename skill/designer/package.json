@@ -1,0 +1,12 @@
+{
+  "name": "designer-skill-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Dependencies of the Designer skill's scripts (check, capture, export, build, still, publish-prep). Run npm install here on first use.",
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "pdf-lib": "1.17.1",
+    "playwright": "1.66.0",
+    "pptxgenjs": "4.0.1"
+  }
+}
