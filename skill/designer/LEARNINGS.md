@@ -19,3 +19,14 @@ the failure seen, the rule that prevents it. Newest last. At most 150 lines; mer
 - 2026-12-18 · novatech-v0 · `facts` missed a figure written "N million" in the notes and "N M€" in
   the brief, and a brief number sharing one unit with its neighbours ("A puis B M€"). "million" /
   "milliard" now count as M€ / Md€; a unitless brief number matches it with any unit.
+- 2026-12-19 · novatech-v01 · A 3D cover read as "boxes in space": unlit flat materials, no hero,
+  no labels; the claim was not readable at a glance. Spatial schemas follow `3d.md` "Spatial
+  diagrams": first-glance sentence, projection by purpose, one lit hero, anchored HTML labels.
+- 2026-12-19 · novatech-v01 · Diagrams were clear but single-reading (boxes and lines). Run the
+  depth pass of `diagrams.md` step 5: state and annotation layers, one more true dimension, a lens.
+- 2026-12-19 · novatech-v01 · A chart's colours and a hatched bar had no key in the final state.
+  Every encoding is keyed on screen (`dataviz.md` §2); reviewed in the SKILL.md step-7 list.
+- 2026-12-19 · novatech-v01 · A near-white ground tired the eyes over a long deck. Design the
+  ground (`art-direction.md` §4): toned or dark, a static motif from the world, on `.stage::before`.
+- 2026-12-19 · novatech-v01 · Kept: one animated morph per act and a step-built graph were the
+  strongest slides; the signature-moment plan (`motion.md`) produced them.

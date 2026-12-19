@@ -19,7 +19,7 @@ Sokolovsky (@heydamir), CC-BY 4.0, plus baseline-ui rules.
 
 Then derive the tokens from the world: the palette from its materials and documents, type from
 its printed matter (map place names → a display serif; public signage → a grotesque sans).
-Write the five lines as the top comment of `deck.css`.
+Write the five lines as the top comment of `deck.css`, then design the ground (§4).
 Excerpt, `examples/showcase/deck.css` (top of `:root`):
 ```css
   --bg: #0b2730;        /* deep basin water */
@@ -59,7 +59,35 @@ Write the decision and its reason as the first line under the five lines in `dec
   `:root` with a comment. Slide styles use only tokens.
 - A user template or brand guide replaces your choices: keep its tokens and fonts.
 
-## 4. The slop list (remove on sight)
+## 4. Design the ground
+
+The ground is what the audience stares at for twenty minutes: design it like a token, from the
+world, before the slides.
+- **Luminance.** A near-white ground (L* above ~95, `#f4f3ef`, `#edf0f2`) glares on a projector
+  and a screen over a long talk. Choose a toned light ground (L* ≈ 88–93: paper, stone, chart
+  stock), a dark one (L* ≈ 10–25: night map, slate, blueprint), or, rarely, a mid-tone (L* ≈
+  55–75, harder: check both ink directions). Then recompute every text pair for AA: `--surface`
+  and `--muted` move with the ground.
+- **Motif from the deck's world**, or none. Ask what surface the subject is drawn on: an
+  engineer's plan (blueprint grid, isometric grid), a notebook or a survey (grid paper with
+  major and minor lines), a map (faint contour lines), print and archives (paper grain), a lab
+  or a measuring instrument (dot grid), a calm institution (a tonal vignette only). These are
+  prompts, not a menu: the motif names something real, like the signature.
+- **Quiet by construction.** Static (no motion in the ground), CSS only: gradients or an SVG
+  data URI (`feTurbulence` for grain). Motif ΔL* ≈ 3–6 from the ground (ink at 4–8 % alpha).
+  Cells on the 8 px grid (48–64 px), aligned with the slide padding so grid and layout agree.
+  Calm behind text: fade it under text zones with a `mask-image` gradient, or let text panels
+  of `--ground` sit over it. A 3D slide clears transparent over it; its fog is the ground colour.
+- **Where it lives.** `--ground` is a colour on `.stage`; the motif goes on `.stage::before`
+  (template `deck.css`). A `background-image` on `.stage` or `.slide` makes `check` skip the
+  contrast of every text above it; on the pseudo-element, text is still measured against
+  `--ground`.
+- **One family per deck.** One ground everywhere; a deliberate variation (the cover, act
+  breaks: darker tone or the motif at a larger scale) is declared as a token.
+- **Record it** in the `deck.css` header, under the five lines:
+  `/* Ground: chart stock L*91, 64 px survey grid at 5 % ink, because the subject is a survey. */`
+
+## 5. The slop list (remove on sight)
 
 Visual:
 - purple / blue / pink gradients, gradient text, glows, neon on black, glassmorphism;
@@ -80,7 +108,7 @@ Template looks to avoid (they read as "AI deck" in 2026):
 If your direction lands on one of these, it must come from the subject (a navy for a naval
 subject is fine when the rest is specific), and the signature must make it unmistakable.
 
-## 5. What makes it look designed
+## 6. What makes it look designed
 
 - A grid: the same left edge, the same top for titles, the foot at the same place.
 - Real content from the brief, set like a publication: precise numbers, units, sources.
@@ -90,7 +118,7 @@ subject is fine when the rest is specific), and the signature must make it unmis
   your own 3D scene, or none. No placeholder stock.
 - Charts and diagrams in the deck's tokens, not library defaults.
 
-## 6. Check
+## 7. Check
 
 Squint at the capture grid (`capture.mjs`): do all slides look like one deck? Is there one
 place per slide where the eye lands? Would the audience guess the subject with the text blurred?

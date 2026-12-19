@@ -29,6 +29,13 @@ If it is two or three numbers, it is not a chart: use figures side by side.
   bars with ≥ 25 % gaps, square or 4 px radius ends.
 - Direct labels on what matters (the last value, the target, the projection's end), never a
   number on every point. No legend for one series; for 2–4, label series at their end.
+- **Every encoding has a key in the final state.** Each colour, pattern (hatch, dash, outline)
+  and shape that means something is named on screen: a direct label on or beside the mark
+  (preferred: "estimate" written on the hatched bar), or a legend set next to
+  the marks with swatches drawn exactly like them, ≥ 24 px. The accent on one bar is keyed too,
+  by the title or a label. A key lives in the final state: a step that introduces an encoding
+  shows its key in the same step and it stays; never only in the notes or a reverted step.
+  Two encodings of one bar chart on different slides keep the same key.
 - Text in text colours (ink / muted), not in the series colour; the mark beside it carries
   identity. Exception: a reference line's label may take the line's colour if it passes AA.
 - Emphasis by form: the point that matters is the accent (last dot, the key bar); everything
@@ -66,6 +73,8 @@ below zero), never morph between charts of different scales.
 
 - Does the title state what the chart shows? Would the chart alone convince a sceptic?
 - One accent, one claim; everything else recessive.
+- In the final capture, take one encoding at a time: can each colour and
+  pattern be named from the screen alone? If not, add its label or legend.
 - Labels ≥ 24 px; no label collision in the capture (look at `capture.mjs` frames too: labels
   appearing before their mark look wrong).
 - Sample data labelled as such. Never invent data: missing numbers are `[à compléter]`.

@@ -3,7 +3,7 @@
 A schema slide makes one claim ("everything goes through the data layer"); the diagram is its
 proof, built in the order the speaker explains it. If the claim fits in a list, use a list.
 The form is free: a layered building, a river, a network, a city map, planes stacked in 3D. What
-is not free is the method: every diagram goes through the six steps below, in order, and the
+is not free is the method: every diagram goes through the seven steps below, in order, and the
 tool comes last. A remake's diagrams go through it too, whatever the original drew.
 
 ## 1. The method
@@ -26,7 +26,8 @@ claim is about and let the other support it.
 **2. For an architecture, choose the zoom level.** From Simon Brown's C4 model: **context** (the
 system as one box, the people and systems around it), **containers** (the deployable blocks
 inside: apps, stores, message bus), **components** (the parts of one container). One level
-per slide; zoom in on the next slide, never inside the same picture. 4–9 elements at that level.
+per slide; zoom in on the next slide, or in one lens inset (step 5), never by mixing levels in
+the main picture. 4–9 elements at that level.
 
 **3. Find the concept's own metaphor.** Ask what the content *is like* physically, in its own
 words: a foundation that sites build on (building, layers), data that runs downstream
@@ -53,25 +54,55 @@ same spot will overlap on screen.
    build: today's links · comité + referents · status · n1 · stockage (links fade) · identité · dossier + n2–3 */
 ```
 
-**5. Choreograph the build in the order of the argument.** List what appears at each step and
+**5. Deepen the sketch once ("verticalité").** The first clear form is a draft: it proves the
+structure and stops there (boxes and lines, one reading). Do one more pass for depth, so the
+picture holds a second and third reading for whoever looks longer:
+- **three layers of reading**: (1) the *structure*, seen from the back of the room (shapes,
+  positions, the hero); (2) the *state* on the same marks: flows, quantities, status (stroke
+  width, fill value, a dashed or hatched mark); (3) the *annotation*: the numbers and short
+  callouts written on the drawing, at the place they are about, not in a side list;
+- **encode one more true dimension** from the brief, the one the claim leans on: volume
+  (stroke width or area ∝ the quantity), time (position, a ghost of the before, dashed for
+  planned), ownership (an enclosure or band per owner), risk (value or hatch on the fragile
+  part). Map it to size, value or position; hue alone is the weakest channel;
+- **show the levels**: one lens on the element the claim is about, a circle or inset with a
+  leader to its spot, holding its next C4 level (its 3–5 components). One lens per slide;
+- **every layer carries a fact from the brief**: point at it and say the fact. A layer with
+  nothing to say is decoration: drop it. Layers 2 and 3 stay recessive (muted, thinner, smaller)
+  so layer 1 still reads at first glance; the build reveals them in order, layer by layer.
+Before / after, a regional blood service (3 collection centres, 1 lab, 6 hospitals; weekly
+units per route; two hospitals private; one route served by a single courier):
+```text
+BEFORE  [C1][C2][C3] ──→ [ LAB ] ──→ [H1]…[H6]          true, clear, says nothing more
+AFTER   [C1]━━━━┓                  ┌ public ─────────┐ ┌ private ─┐
+        [C2]━━━━╋━━→ ( LAB ) ═════→│ H1  H2  H3  H4  │ │ H5 ┄ H6  │
+        [C3]────┛     ◯ lens: tri · test · stock
+        stroke ∝ units/week, numbers on the strokes (420 · 380 · 150);
+        ownership = two bands; ┄ = the single-courier route, hatched, "1 coursier";
+        the lens opens the lab into its 3 stations. build: structure · volumes · owners · risk · lens
+```
+**6. Choreograph the build in the order of the argument.** List what appears at each step and
 why: each step is a sentence of the talk ("first the rules", "then each clinic plugs in
 once"). The order comes from the claim, not from the drawing (top-to-bottom is rarely the
 argument). The final state shows everything, and it is the picture the export keeps.
 
-**6. Pick the tool last.** Each has a trade-off; choose by the form the sketch needs.
+**7. Pick the tool last.** Each has a trade-off; choose by the form the sketch needs.
 
 | tool | when | gives | costs |
 |---|---|---|---|
 | Diagram module (§4–7) | boxes joined by links | routing, `draw` / `flow` / `focus`, the `edges` check | nodes are laid-out HTML boxes; routes are straight, orthogonal or curved |
 | hand-written SVG | geometric or metaphoric forms: a mesh on a circle, a river, a map, a building section | any shape, path morphs, masks | you draw the links (`techniques.md` §6), nothing checks they are drawn: read the captures |
 | Three.js | spatial metaphors: terrain, stacked plates in space, a camera tour | depth, camera moves, shaders (`3d.md`) | `still()` required; text as HTML on calm space, never over lines |
+| isometric SVG (2.5D) | volumes, layers or a plan in depth where labels and counts must stay exact | depth with real text, a still that is the page (`3d.md` "Spatial diagrams") | you draw the faces back to front; hand-checked like any SVG |
 | CSS 3D | a few planes with real text: an exploded stack | real text on the planes, cheap (`techniques.md` §11) | ≤ 5 planes; no links between them except drawn SVG |
 
+A spatial form (Three.js, isometric SVG, CSS 3D) then goes through `3d.md` "Spatial diagrams":
+first-glance sentence, projection, focal element, light, anchored labels, camera.
 Whatever the tool, the diagram has:
 - **real text** (HTML or SVG `<text>`, never baked into an image), ≥ 24 px rendered (SVG counts
   its viewBox scale), AA contrast against what is under it;
 - **links that draw on** (stroke drawing, `draw()`), never links that just fade in;
-- **a step build** following step 5, and **a complete final state**: every label filled, no
+- **a step build** following step 6, and **a complete final state**: every label filled, no
   "STOCKAGE —" waiting for a value that never came (`check` fails it as `labels`);
 - one accent on the element the claim is about; everything else in ink / muted.
 

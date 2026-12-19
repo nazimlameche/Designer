@@ -1,9 +1,12 @@
-/* Art direction tokens. Every deck rewrites these; slide styles only use the tokens. */
+/* Art direction tokens. Every deck rewrites these; slide styles only use the tokens.
+   Ground: <tone, L*, motif or none>, because <what in the subject's world it names>.
+   (references/art-direction.md §4) */
 :root {
-  --bg: #f4f3ef;
-  --surface: #e7e5df;
+  --bg: #e8e6e0;        /* toned light ground, L* 91: not near-white */
+  --ground: var(--bg);  /* the page colour; a motif goes on .stage::before, never on .stage */
+  --surface: #dbd8d0;
   --ink: #1a1a19;
-  --muted: #5c5b57;     /* >= 4.5:1 on --bg and --surface */
+  --muted: #5c5b57;     /* 5.4:1 on --bg, 4.8:1 on --surface */
   --accent: #2f5d50;    /* one accent, used rarely: the key figure, the current point */
   --accent-2: #8a6a2f;  /* data: the bars that are not the point */
 
@@ -16,7 +19,17 @@
   --t-xs: 24px; --t-s: 32px; --t-m: 44px; --t-l: 64px; --t-xl: 104px; --t-xxl: 168px;
 }
 
-.stage { counter-reset: slide; background: var(--bg); color: var(--ink); font: 400 var(--t-s)/1.4 var(--font-text); }
+.stage { counter-reset: slide; background: var(--ground); color: var(--ink); font: 400 var(--t-s)/1.4 var(--font-text); }
+/* Ground motif (optional, static). On the pseudo-element so `check` still measures text
+   contrast against --ground. Example, a 64 px survey grid at ~5 % ink:
+.stage::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgb(26 26 25 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(26 26 25 / 0.05) 1px, transparent 1px);
+  background-size: 64px 64px; background-position: var(--s-6) var(--s-6);
+}
+*/
 .slide {
   counter-increment: slide; box-sizing: border-box; padding: var(--s-6);
   display: flex; flex-direction: column; justify-content: center; gap: var(--s-3);

@@ -96,7 +96,9 @@ kept, every fact stays on screen; finish with the fact-coverage check of `narrat
 ### 3. Choose the art direction
 Read `references/art-direction.md`. Write five lines (product, character, world, moments,
 signature), then set the tokens in `deck.css` `:root`: palette from the world, two families
-(display + text, Google Fonts only), type scale, spacing. A user template replaces this step:
+(display + text, Google Fonts only), type scale, spacing. Design the ground (§4): a toned or
+dark `--ground`, never near-white, and a static motif from the deck's world or none, written
+in the header as `Ground: …, because …`. A user template replaces this step:
 keep its tokens. A remake decides keep / evolve / break with the original's look and writes
 that decision and its reason in the `deck.css` header (`art-direction.md` §2): never copy by default.
 
@@ -106,7 +108,8 @@ never with pixel-positioned text. Check density: a slide reads in 5 seconds. Rea
 `references/ux.md` (hierarchy, density, contrast); for a chart, `references/dataviz.md`.
 **Every schema goes through the method of `references/diagrams.md` §1**: question → form
 family, zoom level, the concept's own metaphor, an ASCII sketch in a comment above the slide in
-`slides.js`, the build order, and only then the tool. The form is free (a building, a river, a
+`slides.js`, a second pass for depth (layers of reading, one more true dimension, a lens), the
+build order, and only then the tool. The form is free (a building, a river, a
 network, 3D plates); the method is not. Its worked examples show two valid forms per brief.
 
 ### 5. Choreograph
@@ -123,10 +126,12 @@ Pick from `references/techniques.md`: technique → when it serves → code → 
 `references/3d.md`; one or two 3D scenes per deck is plenty. Each must show something true
 (the territory, the flow, the shape of the data), built from the concept's metaphor, never
 decoration or generic objects. For each diagram, the tool comes from its sketch
-(`diagrams.md` §1, step 6): Diagram module for boxes joined by links (routing, `focus`, the
+(`diagrams.md` §1, step 7): Diagram module for boxes joined by links (routing, `focus`, the
 `edges` check), hand SVG for geometric or metaphoric forms, Three.js for spatial ones, CSS 3D
-for a few planes with text. Whatever the tool: real text, links that draw on, a step build, a
-complete final state.
+for a few planes with text. A spatial schema (3D or isometric 2.5D) follows `3d.md` "Spatial
+diagrams": a first-glance sentence, one lit hero, HTML labels anchored with leaders, an
+establishing shot then a focus. Whatever the tool: real text, links that draw on, a step build,
+a complete final state.
 
 ### 7. Check yourself
 ```bash
@@ -136,7 +141,13 @@ node <skill>/scripts/capture.mjs ./deck ./captures 3
 ```
 (Save the user's brief as `./brief.md` first if it came in the conversation.) Then LOOK at every PNG in `./captures` (final states `sNN.png`, in-between frames
 `sNN-aK-fI.png`): overlaps, text over busy zones, empty bands, crowded diagrams, frames where
-two texts cross. Fix and re-run until the checks pass and the captures look designed.
+two texts cross. Then review each final capture against this list (no script checks it):
+- the slide's claim is readable in 3 seconds; a spatial schema says its first-glance sentence;
+- every colour, pattern and shape encoding has its key on screen (a direct label or a legend,
+  `dataviz.md` §2), not only in a reverted step or the notes;
+- each diagram has more than one reading (structure, state, annotation; `diagrams.md` step 5);
+- the ground is calm behind every text block, and the same family on every slide.
+Fix and re-run until the checks pass and the captures look designed.
 
 ### 8. Publish
 ```bash
@@ -220,13 +231,13 @@ those in the captures yourself.
 
 ## References (read when the step says so)
 
-- `references/art-direction.md`: finding a direction from the content, tokens, the anti-slop list.
+- `references/art-direction.md`: finding a direction from the content, tokens, the ground (tone and motif), the anti-slop list.
 - `references/narrative.md`: from brief to story: claims, evidence, notes, action titles, dense slides.
 - `references/ux.md`: hierarchy, density, layouts on the 1920 stage, contrast, reduced motion.
 - `references/motion.md`: purpose, easing, durations, choreography, steps, ambient.
 - `references/techniques.md`: the ambition catalog, every technique with code and cost.
-- `references/diagrams.md`: the method for any schema (question, zoom, metaphor, sketch, build, tool), worked examples, the Diagram module.
-- `references/3d.md`: Three.js scenes, shaders, particles, cameras, stills, performance.
+- `references/diagrams.md`: the method for any schema (question, zoom, metaphor, sketch, depth, build, tool), worked examples, the Diagram module.
+- `references/3d.md`: the spatial-diagram method (3D / 2.5D: sentence, hero, light, anchored labels, camera), Three.js scenes, shaders, particles, cameras, stills, performance.
 - `references/dataviz.md`: choosing the chart, drawing it, animating data honestly.
 - `references/export.md`: PDF, PPTX, single file, publication.
 
