@@ -81,13 +81,13 @@ each, the one moment that carries its argument, from `techniques.md`:
 - **a Flip**: the same items re-sorted into the arrangement that is the claim (§3);
 - **a morph**: one form becomes its successor, the mesh becomes the hub (§8, §16);
 - **a diagram that rebuilds itself**: the picture of slide 2 rebuilt, fixed, on slide 9 (§17).
-Each moment passes the one-sentence test ("the 45 links collapse into 10 spokes: one socle").
+Each moment passes the one-sentence test ("the 66 routes collapse into 12 spokes: one hub").
 An act whose argument no motion carries writes `none` and why; a quiet act is a choice, an
 act with no plan is not. Write the list as the first comment of `slides.js`:
 ```text
 // MOMENTS
-// problème  s03        morph: 15 chords grow to 45, then collapse into 10 spokes to the socle
-// solution  s04 → s10  the socle rebuilds itself chantier by chantier; s10 reopens it complete
+// problème  s03        morph: 28 routes grow to 66, then collapse into 12 spokes to the hub
+// solution  s04 → s10  the shared platform rebuilds itself layer by layer; s10 reopens it complete
 // preuve    s07        Flip: the three gauges slide from today to the 3-year target
 // demande   none: the ask is text, the previous moment carries it
 ```

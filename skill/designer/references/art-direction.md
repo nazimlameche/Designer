@@ -43,8 +43,8 @@ A remake (an existing deck to redo) starts with a decision, not with the old fil
 The old look is one option weighed against the five lines, not the starting point: an
 original's motif (its 3D objects, its icons) stays only if it names something in the world.
 Write the decision and its reason as the first line under the five lines in `deck.css`:
-`/* Original: break. Its isometric cubes were generic; the brief frees the direction. */`
-(NOVATECH v0 copied the original's floating cubes onto the cover by default.)
+`/* Original: evolve. Keep the brand teal the audience knows; its stock photos named nothing. */`
+(Seen in run novatech-v0: a remake reused the original's 3D motif by default.)
 
 ## 3. Tokens
 

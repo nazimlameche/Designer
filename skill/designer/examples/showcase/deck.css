@@ -87,7 +87,7 @@
 .s-archi { --dg-stroke: #6d8b92; } /* edges: a quieter step of the muted tone */
 
 /* 5. Six projects: a 3x2 grid by theme, then one ranked column (Flip between the two) */
-.s-chantiers .title { margin-bottom: var(--s-4); }
+.s-projets .title { margin-bottom: var(--s-4); }
 .cards { flex: 1; display: grid; gap: var(--s-3); grid-template-columns: repeat(3, 1fr); align-content: start; }
 .card { background: var(--surface); border-radius: 12px; padding: var(--s-3); display: grid; gap: var(--s-1); align-content: start; }
 .card b { font-weight: 500; line-height: 1.25; }
@@ -130,7 +130,7 @@
 .chart .proj-label { fill: var(--accent); opacity: 0; }
 
 /* 8. The ask, and the platform as an exploded stack (CSS 3D) */
-.s-socle { flex-direction: row; align-items: center; justify-content: space-between; }
+.s-demande { flex-direction: row; align-items: center; justify-content: space-between; }
 .ask { width: 860px; display: grid; gap: var(--s-5); }
 .asks { list-style: none; margin: 0; padding: 0; display: grid; counter-reset: ask; }
 .asks li { counter-increment: ask; color: var(--muted); display: flex; gap: var(--s-3); padding: var(--s-3) 0; border-top: 1px solid var(--hair); font-size: var(--t-m); line-height: 1.3; }

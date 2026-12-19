@@ -25,11 +25,11 @@ claim is about and let the other support it.
 
 **2. For an architecture, choose the zoom level.** From Simon Brown's C4 model: **context** (the
 system as one box, the people and systems around it), **containers** (the deployable blocks
-inside: apps, stores, exchange layer), **components** (the parts of one container). One level
+inside: apps, stores, message bus), **components** (the parts of one container). One level
 per slide; zoom in on the next slide, never inside the same picture. 4–9 elements at that level.
 
 **3. Find the concept's own metaphor.** Ask what the content *is like* physically, in its own
-words: a foundation that countries build on (building, layers), data that runs downstream
+words: a foundation that sites build on (building, layers), data that runs downstream
 (river, flow), everything through one centre (hub, network), districts and roads (city), a
 production line (machine), strata (geology, stacked plates). Derive the shape from the brief's
 vocabulary, not from a template; the same content can carry several (§2). The metaphor can be
@@ -38,23 +38,23 @@ geometry). It decides the layout direction: a building reads bottom-up, a river 
 
 **4. Sketch before any code.** Write an ASCII sketch as a comment block above the slide in
 `slides.js`: the elements, the relations, the reading order and the build. Give every element
-its own slot in the sketch, marks included (an owner ring, a shield): two marks drawn on the
+its own slot in the sketch, marks included (a badge, a status dot): two marks drawn on the
 same spot will overlap on screen.
 ```text
-/* SKETCH s04 · claim: la règle avant la technique · metaphor: building, rule on the roof
-   [ DATA OFFICE ··································· ]   roof: the rule (step 1)
-     ◯⛉    ◯⛉    ◯⛉    ◯⛉    ◯⛉    ◯⛉      ◯⛉  ◯⛉  ◯⛉  ◯⛉   owner + shield slot above each
-    [P1]  [P2]  [P3]  [P4]  [P5]  [P6]    [n1][n2][n3][n4]  6 countries + 4 empty plots
-      |     |     |     |     |     |       |   |   |   |    one plug each (step 4)
-   [ ÉCHANGE · API et ETL                           ]
-   [ RÉFÉRENTIEL · MDM hybride                      ]
-   [ PLATEFORME · lakehouse groupe                  ]   foundations, read bottom-up
-   reading: roof → plots → foundations; relations: country → échange, once
-   build: mesh · office + owners · shields · kit n1 · échange (mesh fades) · MDM · plateforme + n2–4 */
+/* SKETCH s04 · claim: one record, every clinic · metaphor: building, the rules on the roof
+   [ COMITÉ MÉDICAL · règles de partage ············ ]   roof: the rules (step 1)
+     ◯●    ◯●    ◯●    ◯●    ◯●      ◯●  ◯●  ◯●     referent + status slot above each
+    [C1]  [C2]  [C3]  [C4]  [C5]    [n1][n2][n3]      5 clinics + 3 empty plots
+      |     |     |     |     |       |   |   |       one plug each (step 4)
+   [ STOCKAGE · archives et imagerie             ]
+   [ IDENTITÉ · index patient unique             ]
+   [ DOSSIER · dossier patient partagé           ]   foundations, read bottom-up
+   reading: roof → plots → foundations; relations: clinic → stockage, once
+   build: today's links · comité + referents · status · n1 · stockage (links fade) · identité · dossier + n2–3 */
 ```
 
 **5. Choreograph the build in the order of the argument.** List what appears at each step and
-why: each step is a sentence of the talk ("first the rule", "then each country plugs in
+why: each step is a sentence of the talk ("first the rules", "then each clinic plugs in
 once"). The order comes from the claim, not from the drawing (top-to-bottom is rarely the
 argument). The final state shows everything, and it is the picture the export keeps.
 
@@ -72,42 +72,43 @@ Whatever the tool, the diagram has:
   its viewBox scale), AA contrast against what is under it;
 - **links that draw on** (stroke drawing, `draw()`), never links that just fade in;
 - **a step build** following step 5, and **a complete final state**: every label filled, no
-  "ÉCHANGE —" waiting for a value that never came (`check` fails it as `labels`);
+  "STOCKAGE —" waiting for a value that never came (`check` fails it as `labels`);
 - one accent on the element the claim is about; everything else in ink / muted.
 
-## 2. Worked examples (NOVATECH: a consulting remake, a group opening 4 countries on a data platform)
+## 2. Worked examples (three classic shapes, two valid forms each)
 
-Each brief block below admits several good diagrams; two per block, both valid.
+**A shared platform that sites plug into** (a hospital group: 5 clinics, 3 to open, one patient
+record). Question: how (how the group is built) → flowchart family; C4 *containers* (storage,
+patient identity, shared record; the clinics as the systems around them). Metaphor: foundations
+under buildings.
+- *Building section*: the sketch above. Layers as bands (Diagram nodes), clinics as nodes on
+  top, one edge per clinic into the storage band; `focus()` on each layer as it lands. The
+  closing slide reopens the same section complete: the loop of the deck.
+- *Stacked plates in space*: three plates in Three.js seen from above as a map of the region;
+  click by click the camera tilts to show the plates under the map, each clinic drops one line
+  to the top plate (`techniques.md` §13, §6). The cover starts on the map, the architecture
+  slide builds the plates, the close ends on the side view (§14 continuity).
 
-**"Un socle en couches, des pays qui s'y branchent"** (slides 1, 4, 10). Question: how
-(how the group is built) → flowchart family; C4 *containers* (exchange, MDM, platform; the
-countries as the systems around them). Metaphor: foundations under buildings.
-- *Building section*: the sketch above. Layers as bands (Diagram nodes), countries as nodes on
-  top, one edge per country into the exchange band; `focus()` on each chantier as it lands.
-  Slide 10 reopens the same section complete: the loop of the deck.
-- *Stacked plates in space*: three plates in Three.js seen from above as a map of countries;
-  click by click the camera tilts to show the plates under the map, each country drops one line
-  to the top plate (`techniques.md` §13, §6). The cover starts on the map, slide 4 builds the
-  plates, slide 10 ends on the side view (§14 continuity).
-
-**"15 → 45 → 10 liaisons"** (slide 3). Question: how much, caused by how → chart supported by
-a network. Metaphor: a mesh against a hub.
-- *One network that changes*: 10 points on a circle (hand SVG); 6 lit, their 15 chords draw;
-  click: 4 more points, 45 chords draw fast, the count runs up; click: the chords morph into 10
-  spokes to a centre plate (path morph, `techniques.md` §8). The figure under it is the hero.
+**Connections that explode, then a hub** (8 airports linked point to point: 28 routes; 12
+airports: 66; with a hub: 12). Question: how much, caused by how → chart supported by a
+network. Metaphor: a mesh against a hub.
+- *One network that changes*: 12 points on a circle (hand SVG); 8 lit, their 28 chords draw;
+  click: 4 more points, 66 chords draw fast, the count runs up; click: the chords morph into 12
+  spokes to a centre (path morph, `techniques.md` §8). The figure under it is the hero.
 - *Three small multiples*: the same circle three times side by side, each with its number as
-  the hero (15 · 45 · 10); one per click, the third in the accent. Reads in the PDF at a
+  the hero (28 · 66 · 12); one per click, the third in the accent. Reads in the PDF at a
   glance; the comparison does the work instead of the motion.
 
-**"Une chaîne de 5 étapes"** (slide 5: Sources → Échange → Référentiel → Plateforme →
-Usages, 4 properties each, "Dupont SA" + "Dupont S.A." → G-0042). Question: how → flowchart;
-C4 *containers*. Metaphor: a river, or a production line.
+**A 5-stage chain where two records become one** (a parcel: Commande → Préparation → Tri →
+Transport → Livraison, 3 properties each; two labels for the same parcel merge into one
+tracking number at the sorting hub). Question: how → flowchart; C4 *containers*. Metaphor: a
+river, or a production line.
 - *Flow with a traveller*: 5 Diagram nodes left → right, `flow()` on the edges; a table of the
-  4 properties aligned under the columns, revealed column by column; the two "Dupont" chips
-  travel and Flip into one G-0042 chip at the MDM (`techniques.md` §3).
-- *River*: a hand-SVG riverbed; four tributaries (ERP, CRM, MES, WMS) join, pass a lock
-  (exchange), a treatment plant (MDM: two drops become one), a reservoir (platform), and leave
-  by channels (uses). The properties sit on the banks at each station, real text.
+  properties aligned under the columns, revealed column by column; the two label chips travel
+  and Flip into one tracking chip at the sorting hub (`techniques.md` §3).
+- *Conveyor*: a hand-SVG conveyor belt; the parcel moves station to station (a shelf, a sorting
+  machine where two labels fuse into one, a truck, a door), the properties sit under each
+  station, real text.
 
 ## 3. Layout rules (any tool)
 
@@ -144,7 +145,7 @@ tall enough: ports on one side keep 32 px apart (`PORT_GAP`), so 4 edges need ~1
 
 Excerpt, `examples/showcase/slides.js` (slide `archi`):
 ```js
-{ id: 'socle', from: 'socle', to: 'donnees', dashed: true, arrow: 'none' },
+{ id: 'infra', from: 'infra', to: 'donnees', dashed: true, arrow: 'none' },
 { id: 'api', from: 'donnees', to: 'usages', label: 'API' },
 ...SOURCES.map((s) => ({ id: 'in-' + s, from: s, to: 'donnees', route: 'orthogonal', toSide: 'left' })),
 ...USES.map((s) => ({ id: 'out-' + s, from: 'usages', to: s, route: 'orthogonal', fromSide: 'right', toSide: 'left' })),
@@ -163,8 +164,8 @@ the first sources plug in → flows start → (click) the rest plug in → (clic
 → (click) focus on the claim.
 Excerpt, `examples/showcase/slides.js` (slide `archi`):
 ```js
-d.reveal(tl, ['socle', 'donnees', 'usages'], { from: 'below', stagger: 0.12, at: 0.2 });
-d.draw(tl, ['socle', 'api'], { duration: 0.5, at: '-=0.2' });
+d.reveal(tl, ['infra', 'donnees', 'usages'], { from: 'below', stagger: 0.12, at: 0.2 });
+d.draw(tl, ['infra', 'api'], { duration: 0.5, at: '-=0.2' });
 d.reveal(tl, ['haut', 'coteaux'], { from: 'scale', at: '-=0.2' });
 d.draw(tl, ['in-haut', 'in-coteaux'], { at: '-=0.3' });
 SOURCES.forEach((s) => ctx.loop(d.flow('in-' + s, { count: 2, speed: 180 })));

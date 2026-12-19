@@ -301,15 +301,15 @@ Deck.slide('archi', {
   enter(tl, ctx) {
     const d = (ctx.diagram = Diagram.create(ctx.el, {
       edges: [
-        { id: 'socle', from: 'socle', to: 'donnees', dashed: true, arrow: 'none' },
+        { id: 'infra', from: 'infra', to: 'donnees', dashed: true, arrow: 'none' },
         { id: 'api', from: 'donnees', to: 'usages', label: 'API' },
         ...SOURCES.map((s) => ({ id: 'in-' + s, from: s, to: 'donnees', route: 'orthogonal', toSide: 'left' })),
         ...USES.map((s) => ({ id: 'out-' + s, from: 'usages', to: s, route: 'orthogonal', fromSide: 'right', toSide: 'left' })),
       ],
     }));
     tl.from(lines(ctx.el.querySelector('.title')), { yPercent: 100, duration: 0.8, ease: 'power4.out' });
-    d.reveal(tl, ['socle', 'donnees', 'usages'], { from: 'below', stagger: 0.12, at: 0.2 });
-    d.draw(tl, ['socle', 'api'], { duration: 0.5, at: '-=0.2' });
+    d.reveal(tl, ['infra', 'donnees', 'usages'], { from: 'below', stagger: 0.12, at: 0.2 });
+    d.draw(tl, ['infra', 'api'], { duration: 0.5, at: '-=0.2' });
     d.reveal(tl, ['haut', 'coteaux'], { from: 'scale', at: '-=0.2' });
     d.draw(tl, ['in-haut', 'in-coteaux'], { at: '-=0.3' });
     // Particles only travel on the drawn part of an edge: flows can start before their edge exists.
@@ -330,7 +330,7 @@ Deck.slide('archi', {
 
 // ---- 5. Six projects: SplitText headline, then Flip from "by theme" to "by gain" -----------------
 
-Deck.slide('chantiers', {
+Deck.slide('projets', {
   enter(tl, ctx) {
     const q = gsap.utils.selector(ctx.el);
     const { chars } = SplitText.create(q('.title'), { type: 'lines,chars', mask: 'lines' });
@@ -466,7 +466,7 @@ Deck.slide('rendement', {
 
 const LIFT = 64; // px of translateZ; the gap between layers (deck.css) is 240
 
-Deck.slide('socle', {
+Deck.slide('demande', {
   enter(tl, ctx) {
     const q = gsap.utils.selector(ctx.el);
     tl.from(lines(q('.title')), { yPercent: 100, duration: 0.8, stagger: 0.08, ease: 'power4.out' })

@@ -23,7 +23,7 @@ fact to the notes to make a slide lighter.
 ## 2. Action titles: the titles alone tell the story
 
 - Each title is a full sentence that asserts the slide's claim, with its key number when there
-  is one: "Six chantiers, dans l'ordre où ils rapportent", "1 240 capteurs, quatre formats de
+  is one: "Six projets, dans l'ordre où ils rapportent", "1 240 capteurs, quatre formats de
   données". Not a topic ("Capteurs", "Contexte").
 - Read the titles in order, nothing else. They must make the whole argument: situation →
   problem → solution → proof → ask. If a link is missing, a slide is missing; if two titles say

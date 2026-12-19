@@ -72,7 +72,7 @@ test('an undrawn diagram edge is named', () => {
 
 test('labels: a trailing dash and an empty <text> fail, "Source : INSEE" does not', () => {
   assert.deepEqual(results['bad-unfinished-label'].failures.map((f) => f.detail),
-    ['empty <text>', '"ÉCHANGE —" ends with "—": unfinished label']);
+    ['empty <text>', '"STOCKAGE —" ends with "—": unfinished label']);
 });
 
 test('overflow catches both the long word and the clipped accent', () => {

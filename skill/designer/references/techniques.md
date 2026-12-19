@@ -70,7 +70,7 @@ Cost: composite only (one transform per line).
 
 Serves: one short headline that is the slide's statement; chars rise in reading order. Keep the
 total stagger under ~0.6 s (40 chars × 0.012 s). Not on two headlines in a row.
-Source: `examples/showcase/slides.js` (slide `chantiers`)
+Source: `examples/showcase/slides.js` (slide `projets`)
 ```js
 const { chars } = SplitText.create(q('.title'), { type: 'lines,chars', mask: 'lines' });
 tl.from(chars, { yPercent: 110, duration: 0.7, stagger: 0.012, ease: 'power4.out' })
@@ -85,7 +85,7 @@ CSS rules keyed on an attribute; the step switches the attribute as a tween, so 
 reverts it. Record the targets' `style` first: a reverted Flip otherwise leaves its start
 offsets inline. **Every text label fades out during the move and back in once landed**: only
 the shapes travel (the bars), so two titles never cross on screen.
-Source: `examples/showcase/slides.js` (slide `chantiers`, the whole step)
+Source: `examples/showcase/slides.js` (slide `projets`, the whole step)
 ```js
 (tl, ctx) => {
   const grid = ctx.el.querySelector('.cards');
@@ -261,7 +261,7 @@ Source: `examples/showcase/deck.css`
 .plane.p2 { transform: translateZ(240px); } /* 240px between layers: a lifted layer (64px) never reaches the next */
 .plane.p3 { transform: translateZ(480px); }
 ```
-Source: `examples/showcase/slides.js` (slide `socle`; `css(name)` reads a token from `:root`)
+Source: `examples/showcase/slides.js` (slide `demande`; `css(name)` reads a token from `:root`)
 ```js
 steps: [0, 1, 2].map((i) => (tl, ctx) => {
   const q = gsap.utils.selector(ctx.el);
