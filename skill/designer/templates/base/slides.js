@@ -1,6 +1,8 @@
 // One choreography per slide (ids match the <section> ids). Contract: runtime/deck.js header.
 // Scope selectors to the slide (q) and prefer tl.from(), so leaving or stepping back reverts cleanly.
 // Durations: 0.4-0.8 s, ease-out ('power3.out') to enter, stagger under 0.5 s in total.
+// MOMENTS (step 5, references/motion.md): one line per act: act · slides · technique · what it shows.
+// SKETCH: above each schema slide, the ASCII sketch of references/diagrams.md §1 (elements, relations, order, build).
 gsap.registerPlugin(SplitText);
 
 Deck.slide('title', {

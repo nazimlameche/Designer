@@ -31,7 +31,22 @@ chart paper, navigation ink, one buoy orange, one swell. That is close to the "c
 rust" template look below; it holds because every choice names something in the chart world
 and the swell signs it. Two subjects, two worlds.
 
-## 2. Tokens
+## 2. Remakes: decide the relationship to the original
+
+A remake (an existing deck to redo) starts with a decision, not with the old file's look:
+- **keep**: the brief imposes the brand or the audience expects it; keep its tokens and fonts,
+  change structure and motion only;
+- **evolve**: keep one or two traits that name something real (the brand colour, a motif the
+  audience knows) and rebuild the rest from the five lines;
+- **break**: the brief frees the direction, or the old look is on the slop list; nothing of it
+  stays.
+The old look is one option weighed against the five lines, not the starting point: an
+original's motif (its 3D objects, its icons) stays only if it names something in the world.
+Write the decision and its reason as the first line under the five lines in `deck.css`:
+`/* Original: break. Its isometric cubes were generic; the brief frees the direction. */`
+(NOVATECH v0 copied the original's floating cubes onto the cover by default.)
+
+## 3. Tokens
 
 - **Palette**: background, surface, ink, muted, one accent, at most one secondary data colour.
   The accent is rare: the key figure, the current step, the claim. Check every text pair for
@@ -44,7 +59,7 @@ and the swell signs it. Two subjects, two worlds.
   `:root` with a comment. Slide styles use only tokens.
 - A user template or brand guide replaces your choices: keep its tokens and fonts.
 
-## 3. The slop list (remove on sight)
+## 4. The slop list (remove on sight)
 
 Visual:
 - purple / blue / pink gradients, gradient text, glows, neon on black, glassmorphism;
@@ -65,7 +80,7 @@ Template looks to avoid (they read as "AI deck" in 2026):
 If your direction lands on one of these, it must come from the subject (a navy for a naval
 subject is fine when the rest is specific), and the signature must make it unmistakable.
 
-## 4. What makes it look designed
+## 5. What makes it look designed
 
 - A grid: the same left edge, the same top for titles, the foot at the same place.
 - Real content from the brief, set like a publication: precise numbers, units, sources.
@@ -75,7 +90,7 @@ subject is fine when the rest is specific), and the signature must make it unmis
   your own 3D scene, or none. No placeholder stock.
 - Charts and diagrams in the deck's tokens, not library defaults.
 
-## 5. Check
+## 6. Check
 
 Squint at the capture grid (`capture.mjs`): do all slides look like one deck? Is there one
 place per slide where the eye lands? Would the audience guess the subject with the text blurred?

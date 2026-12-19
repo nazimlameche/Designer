@@ -72,6 +72,27 @@ lights, a layer lifts, the next region plugs in, a projection extends. Patterns:
 - **Transform**: the same elements re-arrange (Flip), morph (path `d`), or the camera moves.
 3–4 steps per slide maximum; beyond, split the slide.
 
+## Signature moments (plan them in step 5)
+
+Fades and staggers make a deck readable, not memorable. Before choreographing slides one by
+one, take the acts of the narrative (situation, problem, solution, proof, ask) and choose, for
+each, the one moment that carries its argument, from `techniques.md`:
+- **a camera move between related slides**: the next slide zooms into the last (§13, §14);
+- **a Flip**: the same items re-sorted into the arrangement that is the claim (§3);
+- **a morph**: one form becomes its successor, the mesh becomes the hub (§8, §16);
+- **a diagram that rebuilds itself**: the picture of slide 2 rebuilt, fixed, on slide 9 (§17).
+Each moment passes the one-sentence test ("the 45 links collapse into 10 spokes: one socle").
+An act whose argument no motion carries writes `none` and why; a quiet act is a choice, an
+act with no plan is not. Write the list as the first comment of `slides.js`:
+```text
+// MOMENTS
+// problème  s03        morph: 15 chords grow to 45, then collapse into 10 spokes to the socle
+// solution  s04 → s10  the socle rebuilds itself chantier by chantier; s10 reopens it complete
+// preuve    s07        Flip: the three gauges slide from today to the 3-year target
+// demande   none: the ask is text, the previous moment carries it
+```
+Then build those first: they get the time, the rest of the slide stays quiet around them.
+
 ## Techniques that look good (from Emil and studio practice)
 
 - Never animate from `scale(0)`: start at 0.6–0.95 with opacity, things look like they grow

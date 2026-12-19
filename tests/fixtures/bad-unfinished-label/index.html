@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unfinished label</title>
+  <link rel="stylesheet" href="runtime/deck.css">
+  <link rel="stylesheet" href="deck.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+  <div class="deck">
+    <div class="stage">
+      <section class="slide" id="cover">
+        <h1 id="title">Mini deck</h1>
+        <p><b>Source :</b> INSEE 2024</p> <!-- fine: the block goes on after the colon -->
+        <svg width="800" height="200" viewBox="0 0 800 200">
+          <text x="0" y="80" fill="#fff">ÉCHANGE —</text> <!-- defect: the value never came -->
+          <text x="0" y="160" fill="#fff"></text> <!-- defect: empty label -->
+        </svg>
+        <aside class="notes">Cover notes.</aside>
+      </section>
+      <section class="slide" id="points">
+        <ul><li id="p1">One</li><li id="p2">Two</li></ul>
+        <aside class="notes">Two reveals.</aside>
+      </section>
+      <section class="slide" id="scene">
+        <div class="still" hidden>Still image</div>
+        <aside class="notes">A Three.js scene.</aside>
+      </section>
+    </div>
+  </div>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="runtime/deck.js"></script>
+  <script src="slides.js"></script>
+</body>
+</html>

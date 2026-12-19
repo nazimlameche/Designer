@@ -8,19 +8,21 @@ import { fileURLToPath } from 'node:url';
 import { openDeck } from './lib/serve-deck.mjs';
 
 // A fact token, French formats: 17.12.2026 · 1 240 / 1 240 (thin, nbsp, space + 3 digits) ·
-// 0,4 or 0.4 · optional unit % / € / k€ / M€ · an attached letter prefix (M36, T1, Q3).
-const TOKEN = /(?<![\w,.])([A-Z])?(\d{1,2}\.\d{1,2}\.\d{4}|\d+(?:[\s\u00a0\u202f]\d{3}(?!\d))*(?:[.,]\d+)?)(?:[\s\u00a0\u202f]?(%|k€|M€|Md€|€))?/g;
+// 0,4 or 0.4 · optional unit % / € / k€ / M€ / Md€, "million(s)" = M€ and "milliard(s)" = Md€ (the
+// deck says "0,4 million" for the brief's "0,4 M€") · an attached letter prefix (M36, T1, Q3).
+const TOKEN = /(?<![\w,.])([A-Z])?(\d{1,2}\.\d{1,2}\.\d{4}|\d+(?:[\s\u00a0\u202f]\d{3}(?!\d))*(?:[.,]\d+)?)(?:[\s\u00a0\u202f]?(%|k€|M€|Md€|€|millions?(?![a-zé])|milliards?(?![a-zé])))?/g;
+const UNIT = { million: 'M€', millions: 'M€', milliard: 'Md€', milliards: 'Md€' };
 
 const canon = (prefix = '', num, unit = '') => {
   if (/^\d{1,2}\.\d{1,2}\.\d{4}$/.test(num)) return num; // a date stays as written
-  return prefix + num.replace(/[\s\u00a0\u202f]/g, '').replace('.', ',') + unit;
+  return prefix + num.replace(/[\s\u00a0\u202f]/g, '').replace('.', ',') + (UNIT[unit] ?? unit);
 };
 
 export function extract(text) {
   const out = [];
   for (const line of text.split('\n')) {
     const body = line.replace(/^\s*(?:[-*>]|\d+\.)\s+/, ''); // list markers are not facts
-    for (const m of body.matchAll(TOKEN)) out.push({ fact: canon(m[1], m[2], m[3]), context: body.trim().slice(0, 100) });
+    for (const m of body.matchAll(TOKEN)) out.push({ fact: canon(m[1], m[2], m[3]), bare: canon(m[1], m[2]), context: body.trim().slice(0, 100) });
   }
   return out;
 }
@@ -87,8 +89,9 @@ async function deckText(deckDir) {
 export async function facts(briefPath, deckDir) {
   const wanted = briefFacts(await readFile(briefPath, 'utf8'));
   const { visible, notes } = await deckText(deckDir);
-  const onScreen = new Set(extract(visible).map((f) => f.fact));
-  const inNotes = new Set(extract(notes).map((f) => f.fact));
+  // A brief number without a unit ("0,4 puis 1,2 M€": the unit is shared) matches it with any unit.
+  const seen = (text) => new Set(extract(text).flatMap((f) => [f.fact, f.bare]));
+  const onScreen = seen(visible), inNotes = seen(notes);
   const missing = wanted
     .filter((f) => !onScreen.has(f.fact) && !(f.notesOnly && inNotes.has(f.fact)))
     .map(({ fact, context, notesOnly }) => ({ fact, context, ...(notesOnly && { notesOnly }) }));

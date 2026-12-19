@@ -73,7 +73,8 @@ Deck.slide('cover', {
 Diagram module (`runtime/diagram.js`, global `Diagram`): nodes are your HTML (`data-node="id"`),
 edges are SVG drawn under them. `Diagram.create(slideEl, { edges })`, then `d.draw(tl, ids)`,
 `d.reveal(tl, ids)`, `d.flow(id)` (pass to `ctx.loop`), `d.focus(tl, ids|null)`, `d.layout()`.
-Full guide: `references/diagrams.md`.
+It is one tool for diagrams among others (hand SVG, Three.js, CSS 3D); `references/diagrams.md`
+gives the method that picks one, then the module's guide.
 
 ## Workflow
 
@@ -96,23 +97,36 @@ kept, every fact stays on screen; finish with the fact-coverage check of `narrat
 Read `references/art-direction.md`. Write five lines (product, character, world, moments,
 signature), then set the tokens in `deck.css` `:root`: palette from the world, two families
 (display + text, Google Fonts only), type scale, spacing. A user template replaces this step:
-keep its tokens.
+keep its tokens. A remake decides keep / evolve / break with the original's look and writes
+that decision and its reason in the `deck.css` header (`art-direction.md` §2): never copy by default.
 
 ### 4. Build the slides
 HTML and CSS first, no motion. Lay everything out with flex/grid inside the slide's padding,
 never with pixel-positioned text. Check density: a slide reads in 5 seconds. Read
-`references/ux.md` (hierarchy, density, contrast) and, for a schema, `references/diagrams.md`;
-for a chart, `references/dataviz.md`.
+`references/ux.md` (hierarchy, density, contrast); for a chart, `references/dataviz.md`.
+**Every schema goes through the method of `references/diagrams.md` §1**: question → form
+family, zoom level, the concept's own metaphor, an ASCII sketch in a comment above the slide in
+`slides.js`, the build order, and only then the tool. The form is free (a building, a river, a
+network, 3D plates); the method is not. Its worked examples show two valid forms per brief.
 
 ### 5. Choreograph
-Read `references/motion.md`. Per slide: what moves first (the hero), in what order, on which
-click. Entrances ease out, 0.4–0.9 s, staggers under 0.5 s in total. Ambient loops only slow,
-far from text, through `ctx.loop`.
+Read `references/motion.md`. First plan the signature moments (`motion.md`, "Signature
+moments"): for each act of the deck, the one moment from `references/techniques.md` that
+carries its argument (a camera move between related slides, a Flip from one arrangement to the
+next, a morph of a form into its successor, a diagram that rebuilds itself), written as a
+`MOMENTS` list at the top of `slides.js`. Then per slide: what moves first (the hero), in what
+order, on which click. Entrances ease out, 0.4–0.9 s, staggers under 0.5 s in total. Ambient
+loops only slow, far from text, through `ctx.loop`.
 
 ### 6. Add 3D, data and advanced techniques where they serve
 Pick from `references/techniques.md`: technique → when it serves → code → cost. 3D in
 `references/3d.md`; one or two 3D scenes per deck is plenty. Each must show something true
-(the territory, the flow, the shape of the data), never decoration.
+(the territory, the flow, the shape of the data), built from the concept's metaphor, never
+decoration or generic objects. For each diagram, the tool comes from its sketch
+(`diagrams.md` §1, step 6): Diagram module for boxes joined by links (routing, `focus`, the
+`edges` check), hand SVG for geometric or metaphoric forms, Three.js for spatial ones, CSS 3D
+for a few planes with text. Whatever the tool: real text, links that draw on, a step build, a
+complete final state.
 
 ### 7. Check yourself
 ```bash
@@ -182,6 +196,7 @@ PDF / PPTX on request: `references/export.md`.
 | text-size | `NNpx < 24px` | raise to `--t-xs` (24 px) or more; SVG text counts at its rendered size (viewBox scale) |
 | contrast | `ratio < min` | darken/lighten the token; muted text on surface is the usual culprit; opacity on text counts |
 | edges | `edge X never drawn` | pass it to `d.draw()` in enter or a step |
+| labels | `"X —" ends with "—": unfinished label` / `empty <text>` | a text ending in —, –, : or … (or an empty label shape) in the final state: write the value that should follow, or drop the dash |
 | fps | frame time vs baseline | lighter scene: fewer vertices, lower `setPixelRatio`, fewer particles (`references/3d.md`) |
 | reduced-motion | `opacity A instead of B` | the final state must not depend on a loop or a JS timer; put reveals in `tl`, hidden state in CSS |
 | navigation | `walk stopped at N:S` | a step throws or a timeline never ends (`repeat: -1` in `tl` instead of `ctx.loop`) |
@@ -210,7 +225,7 @@ those in the captures yourself.
 - `references/ux.md`: hierarchy, density, layouts on the 1920 stage, contrast, reduced motion.
 - `references/motion.md`: purpose, easing, durations, choreography, steps, ambient.
 - `references/techniques.md`: the ambition catalog, every technique with code and cost.
-- `references/diagrams.md`: choosing, composing and choreographing architecture schemas.
+- `references/diagrams.md`: the method for any schema (question, zoom, metaphor, sketch, build, tool), worked examples, the Diagram module.
 - `references/3d.md`: Three.js scenes, shaders, particles, cameras, stills, performance.
 - `references/dataviz.md`: choosing the chart, drawing it, animating data honestly.
 - `references/export.md`: PDF, PPTX, single file, publication.

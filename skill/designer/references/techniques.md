@@ -6,6 +6,9 @@ from the named file; open the file for the full code.
 
 Pick at most one hero technique per slide. The test: say in one sentence what the motion
 *shows* ("the four clusters become one grid: one data model"). No sentence, no technique.
+Plan the deck's signature moments here first, one per act (`motion.md`, "Signature moments"):
+the transforms (Flip §3, morph §8, camera §13–14, particles §16) carry an argument across
+steps or slides; fades and staggers only order things.
 
 | need | technique | slide |
 |---|---|---|
@@ -14,11 +17,13 @@ Pick at most one hero technique per slide. The test: say in one sentence what th
 | a network, a route, a boundary appears | SVG stroke drawing | showcase 6 |
 | a zone spreads from a point | SVG mask | showcase 6 |
 | a shape becomes another (today → target) | path morph | showcase 6 |
+| one arrangement becomes the next (mesh → hub) | Flip on nodes, or morph | showcase 5, 6 |
+| the next slide continues the last | scene continuity | showcase 1–2 |
 | a projection after the actuals | clip reveal | showcase 7 |
 | a figure | count-up | showcase 3, 7; demo 4 |
 | a chart builds in reading order | nested timelines | showcase 7 |
 | layers of a system | CSS 3D exploded stack | showcase 8 |
-| an architecture | Diagram (`diagrams.md`) | showcase 4 |
+| an architecture, any schema | the method of `diagrams.md`, then its tool | showcase 4, 8 |
 | a territory, a terrain, a field | Three.js shader | showcase 1–2, demo 1 |
 | a tour of places, click by click | choreographed camera | showcase 2 |
 | a few places or items in a 3D scene | InstancedMesh | showcase 2 |

@@ -22,6 +22,7 @@ const BAD = {
   'bad-heavy': ['weight', null],
   'bad-diagram-dim': ['contrast', 1], // an author's opacity on a node still counts
   'bad-undrawn-edge': ['edges', 1],
+  'bad-unfinished-label': ['labels', 1],
 };
 
 let tmp, results;
@@ -67,6 +68,11 @@ for (const [name, [id, slide]] of Object.entries(BAD)) {
 
 test('an undrawn diagram edge is named', () => {
   assert.deepEqual(results['bad-undrawn-edge'].failures.map((f) => f.detail), ['edge ba never drawn']);
+});
+
+test('labels: a trailing dash and an empty <text> fail, "Source : INSEE" does not', () => {
+  assert.deepEqual(results['bad-unfinished-label'].failures.map((f) => f.detail),
+    ['empty <text>', '"ÉCHANGE —" ends with "—": unfinished label']);
 });
 
 test('overflow catches both the long word and the clipped accent', () => {

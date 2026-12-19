@@ -167,6 +167,26 @@ function undrawnEdges() {
     .map((p) => p.closest('[data-edge-group]')?.dataset.edgeGroup);
 }
 
+// Labels left unfinished in the final state: a text block ending in "—", "–", ":" or "…" (the
+// value after it never came), or a label shape (SVG <text>, diagram node or edge label) left empty.
+function unfinishedLabels() {
+  const slide = document.querySelector('.slide.is-active');
+  const out = [], units = new Set();
+  const block = (e) => { while (e !== slide && /^(inline|contents)$/.test(getComputedStyle(e).display)) e = e.parentElement; return e; };
+  for (const el of slide.querySelectorAll('*')) {
+    if (el.closest('aside.notes, script, style, template') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (el.matches('svg text, [data-node], .dg-label') && !el.textContent.trim() && !el.querySelector('img, svg, canvas')) {
+      out.push(`empty <${el.tagName.toLowerCase()}${el.dataset.node ? ` data-node="${el.dataset.node}"` : ''}>`);
+    }
+    if ([...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) units.add(el instanceof SVGElement ? el.closest('text') ?? el : block(el));
+  }
+  for (const u of units) {
+    const t = (u instanceof SVGElement ? u.textContent : u.innerText).trim().replace(/\s+/g, ' ');
+    if (/[—–:…]$/.test(t)) out.push(`"${t.slice(-40)}" ends with "${t.at(-1)}": unfinished label`);
+  }
+  return out;
+}
+
 // Effective opacity and text of every text element (visible or not), by key.
 function opacities() {
   const slide = document.querySelector('.slide.is-active');
@@ -275,6 +295,7 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
       finals[n] = await page.evaluate(opacities);
       // Diagram edges start undrawn: one never passed to draw() stays invisible.
       for (const id of await page.evaluate(undrawnEdges)) fail('edges', n, `edge ${id} never drawn`);
+      for (const d of await page.evaluate(unfinishedLabels)) fail('labels', n, d);
     }
     frameMs = median(frames);
     const slow = fpsVerdict({ gpu, frameMs, baselineFrameMs });
