@@ -1,6 +1,12 @@
 // Three diagram patterns: layered architecture, pipeline with labels and a flow, cycle.
 const ease = 'power3.out';
 
+/* SKETCH archi · test fixture
+   glance: four sites plug into one platform
+   simple: boxes and links
+   rich: none, a test fixture
+   labels: every node names itself
+*/
 Deck.slide('archi', {
   enter(tl, ctx) {
     const d = Diagram.create(ctx.el, {
@@ -18,6 +24,12 @@ Deck.slide('archi', {
   },
 });
 
+/* SKETCH pipeline · test fixture
+   glance: data flows through three stages
+   simple: boxes and links
+   rich: none, a test fixture
+   labels: every node names itself
+*/
 Deck.slide('pipeline', {
   enter(tl, ctx) {
     const d = (ctx.diagram = Diagram.create(ctx.el, {
@@ -45,6 +57,12 @@ Deck.slide('pipeline', {
   ],
 });
 
+/* SKETCH cycle · test fixture
+   glance: the loop closes on itself
+   simple: boxes and links
+   rich: none, a test fixture
+   labels: every node names itself
+*/
 Deck.slide('cycle', {
   enter(tl, ctx) {
     const order = ['measure', 'analyse', 'decide', 'act'];

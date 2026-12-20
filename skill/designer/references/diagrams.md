@@ -40,9 +40,23 @@ geometry). It decides the layout direction: a building reads bottom-up, a river 
 **4. Sketch before any code.** Write an ASCII sketch as a comment block above the slide in
 `slides.js`: the elements, the relations, the reading order and the build. Give every element
 its own slot in the sketch, marks included (a badge, a status dot): two marks drawn on the
-same spot will overlap on screen.
+same spot will overlap on screen. The block is the trace of the method, and `check` reads it:
+its first line starts `SKETCH <slide id>` (or `s<N>`, the 1-based index; several joined by `/`)
+and it holds four fields, filled before the code:
+- `glance:` the one sentence a viewer must get in 3 seconds, without the speaker;
+- `simple:` the first clear form (step 4), in one line;
+- `rich:` what the depth pass (step 5) adds, one entry per layer, each naming the brief fact it carries;
+- `labels:` how every visual element is named on screen (direct label, legend, anchored label).
+`check` fails a block missing a field (`sketch`), and a slide whose final state holds an `<svg>`
+of 8+ shapes or a 3D canvas that no block names. The form stays free; the trace does not.
 ```text
 /* SKETCH s04 · claim: one record, every clinic · metaphor: building, the rules on the roof
+   glance: every clinic plugs once into one shared record
+   simple: three layers, five clinics on top, one link each
+   rich: status dot per clinic = live / planned (brief: 5 open, 3 to open);
+         three empty plots, dashed = the clinics to come (brief: 3 to open);
+         the roof = the medical committee's sharing rules (brief: who sees what)
+   labels: layers and clinics name themselves; status key under the roof; plots "à ouvrir"
    [ COMITÉ MÉDICAL · règles de partage ············ ]   roof: the rules (step 1)
      ◯●    ◯●    ◯●    ◯●    ◯●      ◯●  ◯●  ◯●     referent + status slot above each
     [C1]  [C2]  [C3]  [C4]  [C5]    [n1][n2][n3]      5 clinics + 3 empty plots
@@ -67,8 +81,9 @@ picture holds a second and third reading for whoever looks longer:
   part). Map it to size, value or position; hue alone is the weakest channel;
 - **show the levels**: one lens on the element the claim is about, a circle or inset with a
   leader to its spot, holding its next C4 level (its 3–5 components). One lens per slide;
-- **every layer carries a fact from the brief**: point at it and say the fact. A layer with
-  nothing to say is decoration: drop it. Layers 2 and 3 stay recessive (muted, thinner, smaller)
+- **every layer carries a fact from the brief**: point at it and say the fact, and write it as
+  one `rich:` entry. A layer with nothing to say is decoration: drop it. A `rich:` line that
+  stays empty, or a final state poorer than `simple:`, means the pass was skipped. Layers 2 and 3 stay recessive (muted, thinner, smaller)
   so layer 1 still reads at first glance; the build reveals them in order, layer by layer.
 Before / after, a regional blood service (3 collection centres, 1 lab, 6 hospitals; weekly
 units per route; two hospitals private; one route served by a single courier):

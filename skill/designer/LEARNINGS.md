@@ -30,3 +30,13 @@ the failure seen, the rule that prevents it. Newest last. At most 150 lines; mer
   ground (`art-direction.md` §4): toned or dark, a static motif from the world, on `.stage::before`.
 - 2026-12-19 · novatech-v01 · Kept: one animated morph per act and a step-built graph were the
   strongest slides; the signature-moment plan (`motion.md`) produced them.
+- 2026-12-20 · novatech-v02 · The generator applied the easy parts of the method (light, ground,
+  legend) and skipped the steps that leave no visible mark: no labels on the 3D cover, no depth
+  pass (the layered diagram came out poorer than the run before). The method is now traced:
+  every schema has a SKETCH block with `glance:` `simple:` `rich:` `labels:`, and `check`
+  fails a missing block or field (`sketch`).
+- 2026-12-20 · novatech-v02 · A 3D cover with no label read as unnamed plates. `check` now fails a
+  visible 3D canvas with fewer than two HTML labels outside the text column (`scene-labels`);
+  pin labels to 3D anchors as in `examples/showcase/slides.js` (`pinLabels`).
+- 2026-12-20 · novatech-v02 · A stacked bar was keyed only by coloured borders. Composed marks
+  carry their values on or beside each segment (`dataviz.md` §2).

@@ -26,6 +26,23 @@ const srgb = (THREE, hex) => new THREE.Color(hex).convertLinearToSRGB();
 // Camera rig: plain numbers the timelines can tween, applied to the real camera every frame.
 const rig = (cam, camera) => { camera.position.set(cam.x, cam.y, cam.z); camera.lookAt(cam.tx, cam.ty, cam.tz); };
 
+// HTML labels pinned to 3D points (3d.md, step 5). Every render projects each anchor to stage px
+// and moves its label there; a label whose anchor leaves the frame hides. deck.css repeats the
+// final camera's left/top: the still, the PDF and reduced motion (no Three.js) keep them there.
+function pinLabels(THREE, camera, els, anchors) {
+  const v = new THREE.Vector3();
+  return () => {
+    camera.updateMatrixWorld(); // rig() just moved it
+    els.forEach((el, i) => {
+      v.set(...anchors[i]).project(camera);
+      const x = (v.x + 1) * 960, y = (1 - v.y) * 540;
+      el.style.left = `${Math.round(x)}px`;
+      el.style.top = `${Math.round(y)}px`;
+      el.style.visibility = v.z < 1 && x > 120 && x < 1800 && y > 100 && y < 1040 ? '' : 'hidden'; // '' keeps the slide's own visibility
+    });
+  };
+}
+
 // ---- 1-2. The basin: a terrain drawn as contour lines by a fragment shader ---------------------
 
 // The river's course, shared by both shaders: the vertex shader carves the valley, the fragment
@@ -104,31 +121,46 @@ function terrain(THREE, u) {
 }
 
 // Starts the scene once Three.js is there.
-function basinScene(ctx, u, cam) {
+function basinScene(ctx, u, cam, anchors) {
   ctx.useThree().then(({ THREE, renderer, scene, camera }) => {
     renderer.setPixelRatio(RES);
     renderer.setSize(1920, 1080, false);
     scene.add(terrain(THREE, u));
-    scene.onBeforeRender = () => rig(cam, camera); // every render, whatever moves cam
+    const pin = pinLabels(THREE, camera, ctx.el.querySelectorAll('.pin'), anchors);
+    scene.onBeforeRender = () => { rig(cam, camera); pin(); }; // every render, whatever moves cam
     ctx.loop(gsap.to(u.uTime, { value: 1000, duration: 1000, repeat: -1, ease: 'none' })); // the river's slow flow
   });
 }
 
+// A point on the river's course, z upstream (negative) to downstream.
+const onRiver = (z) => [riverX(z), groundY(riverX(z), z) + 0.1, z];
+
 // The cover ends where the basin slide starts: the cut between the two slides is invisible.
 const COVER_END = { x: 0, y: 3.2, z: 9.5, tx: 0, ty: 3.6, tz: -2 };
 
+/* SKETCH cover · true 3D, a contour terrain under the title
+   glance: one river runs through the whole basin
+   simple: the terrain in contour lines, the river in the accent, the title on calm ground
+   rich: river in coral = the shared resource (brief: four régies, one river);
+         the camera dolly lands on the view slide 2 starts from (continuity)
+   labels: "La Sorre" pinned on the river, "Relief en courbes" on a hill (projected, pills + leaders)
+   [ meta · title · lead ]                    Données d'exemple
+            ~~ contours ~~  [Relief en courbes]
+     [La Sorre] ╲ river (coral) ~~ contours ~~
+   build: title lines · lead · terrain reveal from the centre + dolly · labels when it lands */
 Deck.slide('cover', {
   enter(tl, ctx) {
     const q = gsap.utils.selector(ctx.el);
     const u = terrainUniforms({ x: 120, y: 560, z: 1000, w: 800 }); // the title's last line and the lead
     const cam = { x: 0, y: 6, z: 16, tx: 0, ty: 3.6, tz: -2 };
-    basinScene(ctx, u, cam);
+    basinScene(ctx, u, cam, [onRiver(-4.2), [5, groundY(5, -5) + 0.1, -5]]); // labels: La Sorre, the relief
     tl.from(lines(q('.display')), { yPercent: 100, duration: 0.9, stagger: 0.1, ease: 'power4.out' })
       .from(q('.cover-text .meta'), { opacity: 0, y: 12, duration: 0.5, ease: 'power3.out' }, 0.15)
       .from(q('.lead'), { opacity: 0, y: 16, duration: 0.6, ease: 'power3.out' }, 0.35)
       .from(q('.tag'), { opacity: 0, duration: 0.6, ease: 'power2.out' }, 0.6)
       .to(u.uReveal, { value: 1, duration: 2.6, ease: 'power2.out' }, 0.2)
-      .to(cam, { ...COVER_END, duration: 3.2, ease: 'power2.inOut' }, 0);
+      .to(cam, { ...COVER_END, duration: 3.2, ease: 'power2.inOut' }, 0)
+      .from(q('.pin'), { opacity: 0, duration: 0.5, stagger: 0.1, ease: 'power2.out' }, 2.8); // once the camera lands
   },
   still(ctx) { ctx.el.querySelector('.still').hidden = false; },
 });
@@ -176,6 +208,15 @@ const STOPS = [
   { cam: { x: -2.5, y: 15, z: 4.5, tx: -2.5, ty: 0, tz: 0 }, focus: { x: 0, y: 0 }, r: 30, on: [1, 1, 1, 1] },
 ];
 
+/* SKETCH bassin · the same terrain, one camera stop per click
+   glance: two upstream régies, two downstream, one basin
+   simple: the terrain with four pins, the panel listing the three stops
+   rich: pins turn coral per stop = which régies the stop is about (brief: amont 9 800, aval 31 400 abonnés);
+         contour focus circle = the area of the stop; last stop from above = the whole basin
+   labels: each pin named by a projected label that follows the camera; the panel names each stop
+   [ panel: title · Amont · Aval · Ensemble ] |  terrain, camera flies
+                                              |   [Coteaux]┆   [Vallée]┆   [Confluence]┆
+   build: pins rise · labels · stop 1 amont · stop 2 aval · stop 3 top view */
 Deck.slide('bassin', {
   enter(tl, ctx) {
     const q = gsap.utils.selector(ctx.el);
@@ -184,12 +225,13 @@ Deck.slide('bassin', {
     u.uReveal.value = 1;
     const cam = (ctx.cam = { ...COVER_END });
     const pins = (ctx.pins = SITES.map(() => ({ s: 0, on: 0 })));
-    basinScene(ctx, u, cam);
+    basinScene(ctx, u, cam, SITES.map(([x, z]) => [x, groundY(x, z) + 0.75, z])); // a label on each pin's head
     ctx.useThree().then(({ THREE, scene }) => scene.add(sitePins(THREE, pins, u)));
     tl.to(cam, { tx: -2.6, x: -2.6, ty: 1.2, duration: 1.4, ease: 'power2.inOut' }, 0) // make room for the panel
       .from(q('.panel'), { xPercent: -8, opacity: 0, duration: 0.8, ease: 'power3.out' }, 0.2)
       .from(lines(q('.title')), { yPercent: 100, duration: 0.8, stagger: 0.08, ease: 'power4.out' }, 0.3)
-      .to(pins, { s: 1, duration: 0.8, stagger: 0.12, ease: 'power3.out' }, 0.8);
+      .to(pins, { s: 1, duration: 0.8, stagger: 0.12, ease: 'power3.out' }, 0.8)
+      .from(q('.pin'), { opacity: 0, duration: 0.5, stagger: 0.12, ease: 'power2.out' }, 1.2);
   },
   steps: STOPS.map((stop, i) => (tl, ctx) => {
     const items = ctx.el.querySelectorAll('.tour li');
@@ -258,6 +300,15 @@ const POINTS_FS = /* glsl */ `
     gl_FragColor = vec4(mix(uFrom, uTo, vT), 1.0);
   }`;
 
+/* SKETCH capteurs · 1 240 points, one per sensor
+   glance: four data formats become one grid
+   simple: the count, four clouds of points, then one grid
+   rich: one point = one sensor (brief: 1 240); cloud shapes = the four formats;
+         grid blocks sized by each régie's count (410 · 380 · 270 · 180)
+   labels: the count and the lead in the panel; each block named by a projected label on the click
+   [ panel: 1 240 · capteurs · after ]   ∴∴ ◯ ▦ @   →   ▤▤▤▤ [Haut-Sorre]
+                                                       ▤▤▤  [Coteaux] ...
+   build: count up · clouds drift · click: morph to the grid · after text · block labels */
 Deck.slide('capteurs', {
   enter(tl, ctx) {
     const q = gsap.utils.selector(ctx.el);
@@ -274,7 +325,12 @@ Deck.slide('capteurs', {
       const points = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: POINTS_VS, fragmentShader: POINTS_FS }));
       points.position.x = 3.4;
       scene.add(points);
-      scene.onBeforeRender = () => rig(cam, camera);
+      // a label left of each régie's block of rows in the final grid (sensorLayout's end layout)
+      const pin = pinLabels(THREE, camera, ctx.el.querySelectorAll('.pin'), REGIES.map((c, r) => {
+        const row0 = REGIES.slice(0, r).reduce((a, k) => a + Math.ceil(k / 40) + 1, 0);
+        return [-19.5 * 0.15 - 0.2 + points.position.x, (17.5 - row0 - (Math.ceil(c / 40) - 1) / 2) * 0.14, 0];
+      }));
+      scene.onBeforeRender = () => { rig(cam, camera); pin(); };
       ctx.loop(gsap.to(u.uTime, { value: 600, duration: 1000, repeat: -1, ease: 'none' })); // drift before the morph
     });
     tl.add(countUp(q('.count')[0], 1.8), 0)
@@ -286,7 +342,8 @@ Deck.slide('capteurs', {
     (tl, ctx) => {
       tl.to(ctx.u.uMorph, { value: 1, duration: 2.4, ease: 'none' }, 0)
         .to(ctx.cam, { x: 0.6, y: -0.5, duration: 2.4, ease: 'power2.inOut' }, 0)
-        .to(ctx.el.querySelector('.after'), { opacity: 1, duration: 0.6, ease: 'power3.out' }, 1.4);
+        .to(ctx.el.querySelector('.after'), { opacity: 1, duration: 0.6, ease: 'power3.out' }, 1.4)
+        .to(ctx.el.querySelectorAll('.pin'), { opacity: 1, duration: 0.5, stagger: 0.08, ease: 'power3.out' }, 2.0);
     },
   ],
   still(ctx) { ctx.el.querySelector('.still').hidden = false; },
@@ -297,6 +354,17 @@ Deck.slide('capteurs', {
 const SOURCES = ['haut', 'coteaux', 'vallee', 'confluence'];
 const USES = ['elus', 'exploit', 'abonnes'];
 
+/* SKETCH archi · C4 containers: three layers, régies on the left, uses on the right
+   glance: every régie and every use goes through the data layer
+   simple: régies → three stacked layers → uses, boxes and links
+   rich: flows on the régie links = data coming in (brief: four régies);
+         the data layer in the accent and taller = the claim; dashed base link = structural, not a flow
+   labels: every node names itself; layers carry a sub-line; one link label, "API"
+   [Haut-Sorre]──┐   [ Usages  ]──┬→[Élus]
+   [Coteaux]─────┼→  [ DONNÉES ]  ├→[Exploitation]
+   [Vallée]──────┤   [ Base    ]  └→[Abonnés]
+   [Confluence]──┘
+   build: layers · amont régies + flows · click: aval régies · click: uses · click: focus on données */
 Deck.slide('archi', {
   enter(tl, ctx) {
     const d = (ctx.diagram = Diagram.create(ctx.el, {
@@ -374,6 +442,15 @@ function blob({ cx, cy, rx, ry, rot, w }, n = 96) {
 const ZONE_2027 = { cx: 460, cy: 420, rx: 230, ry: 150, rot: 0.62, w: [0.08, 0.06, 0.03] };
 const ZONE_2030 = { cx: 540, cy: 500, rx: 400, ry: 230, rot: 0.68, w: [0.05, 0.08, 0.04] };
 
+/* SKETCH reseau · a hand-SVG map, a zone that grows
+   glance: interconnecting covers the basin by 2030
+   simple: the rivers, the plants, one hatched zone
+   rich: zone 2027 hatched = mutual aid today; morph to 2030 = three interconnections (brief);
+         the zone line turns coral in 2030
+   labels: a legend line per zone state in the panel, its swatch matching the zone
+   [ panel: title · legend 2027 · legend 2030 ]   rivers draw ╲ ● plants
+                                                  ░░ zone 2027 → ░░░░ zone 2030
+   build: rivers draw · plants · zone spreads from the centre · legend · click: morph to 2030 */
 Deck.slide('reseau', {
   enter(tl, ctx) {
     const q = gsap.utils.selector(ctx.el);
@@ -436,6 +513,16 @@ function drawSeries(svg, duration) {
   return t;
 }
 
+/* SKETCH rendement · a line chart against a target
+   glance: the yield stays under its target
+   simple: the yearly line and the 85 % target
+   rich: dots = one value a year (brief: 2019-2026); the KPI counts to 78,6 %;
+         dashed projection = 84 % in 2030 with the platform
+   labels: target and projection named on their lines; axis values on the gridlines
+   [ title ·  78,6 % en 2026 ]
+   85 % ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─  Objectif 85 %
+         ●──●──●──●──●──●──●──●  ┄┄┄┄ 84 % en 2030
+   build: axes · line draws, dots land, count up · target · click: projection */
 Deck.slide('rendement', {
   enter(tl, ctx) {
     const q = gsap.utils.selector(ctx.el), svg = q('.chart')[0];

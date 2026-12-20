@@ -145,3 +145,28 @@
 .plane span { display: block; padding: 0 var(--s-1); font: 400 var(--t-l)/1.2 var(--font-display); }
 .plane.p2 { transform: translateZ(240px); } /* 240px between layers: a lifted layer (64px) never reaches the next */
 .plane.p3 { transform: translateZ(480px); }
+
+/* Labels pinned to 3D points (slides 1-3, 3d.md step 5). slides.js moves them on every render;
+   the left/top here are the final camera's projection, for the still, the PDF and reduced
+   motion. A solid pill (its contrast is measured) above a leader that drops to the anchor. */
+.pin {
+  position: absolute; margin: 0; transform: translate(-50%, calc(-100% - 24px)); padding: 0 var(--s-2);
+  background: var(--surface); border: 1px solid var(--hair); border-radius: 6px;
+  font-size: var(--t-xs); line-height: 1.5; color: var(--ink); white-space: nowrap;
+}
+.pin::after { content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: 24px; background: var(--muted); }
+.pin.key { color: var(--accent); border-color: var(--accent); }
+.pin.side { transform: translate(calc(-100% - 8px), -50%); opacity: 0; } /* left of its block of rows, shown on the click */
+.pin.side::after { display: none; }
+/* final-camera projections, measured once (anchor in the comment) */
+.s-cover .pin:nth-of-type(2) { left: 787px; top: 880px; }      /* La Sorre: the river at z -4.2 */
+.s-cover .pin:nth-of-type(3) { left: 1411px; top: 695px; }     /* the hill at (5, -5) */
+.s-bassin .pin:nth-of-type(1) { left: 771px; top: -166px; }  /* Haut-Sorre: off the top view */
+.s-bassin .pin:nth-of-type(2) { left: 984px; top: 159px; }     /* each pin's head */
+.s-bassin .pin:nth-of-type(3) { left: 1406px; top: 703px; }
+.s-bassin .pin:nth-of-type(4) { left: 1745px; top: 920px; }
+.s-capteurs .pin { left: 994px; }                              /* left edge of the grid */
+.s-capteurs .pin:nth-of-type(1) { top: 325px; }
+.s-capteurs .pin:nth-of-type(2) { top: 523px; }
+.s-capteurs .pin:nth-of-type(3) { top: 688px; }
+.s-capteurs .pin:nth-of-type(4) { top: 811px; }

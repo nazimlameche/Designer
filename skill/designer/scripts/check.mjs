@@ -1,6 +1,6 @@
 // Blocking checks (SPEC §9): node check.mjs <deckDir> [--baseline-frame-ms N]
 // Prints { passed, gpu, frameMs, failures: [{ check, slide, detail }], skipped } and exits 1 on any failure.
-import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +35,27 @@ const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
   return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0;
 };
+
+// SKETCH blocks of slides.js (diagrams.md §1 step 4). A block comment with a line starting
+// `SKETCH <target>`; <target> names its slides, several joined by "/" or ",": a slide id
+// (`cover`) or a 1-based index (`s4`, `s04`). Each block carries the four method fields.
+export const SKETCH_FIELDS = ['glance', 'simple', 'rich', 'labels'];
+export function parseSketches(js, ids) {
+  const out = [];
+  for (const [c] of js.matchAll(/\/\*[\s\S]*?\*\//g)) {
+    const m = /^[ \t]*(?:\/\*)?[ \t]*SKETCH[ \t]+([^\s·:]+)/m.exec(c);
+    if (!m) continue;
+    const slides = m[1].split(/[/,]/).map((t) => {
+      const i = ids.indexOf(t);
+      if (i >= 0) return i + 1;
+      const k = /^s(\d+)$/i.exec(t);
+      return k && +k[1] >= 1 && +k[1] <= ids.length ? +k[1] : null;
+    }).filter(Boolean);
+    const missing = SKETCH_FIELDS.filter((f) => !new RegExp(`\\b${f}\\s*:`).test(c));
+    out.push({ target: m[1], slides, missing });
+  }
+  return out;
+}
 
 // ---- In-page probes (serialised into the page by page.evaluate) ----------------------------
 
@@ -187,6 +208,35 @@ function unfinishedLabels() {
   return out;
 }
 
+// What makes the active slide a schema in its final state: an <svg> with >= 8 visible shapes,
+// or a visible Three.js canvas. For a canvas, `labels` counts the scene's on-screen names: visible
+// text >= 23.5 px over the canvas box, outside the text column (the slide's child holding its
+// first h1-h3), not in a header or footer, and absolutely positioned (itself or an ancestor
+// under the slide): projected labels are, a text column in flow is not.
+// ponytail: geometric heuristic; a label set in flow, or a column without a heading, fools it.
+function schemaProbe() {
+  const slide = document.querySelector('.slide.is-active');
+  const vis = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const shapes = Math.max(0, ...[...slide.querySelectorAll('svg')].filter(vis)
+    .map((s) => [...s.querySelectorAll('path, rect, circle, ellipse, line, polyline, polygon')].filter(vis).length));
+  const canvas = [...slide.querySelectorAll('canvas.deck-three')].find(vis); // the runtime's Three.js canvas
+  if (!canvas) return { shapes, canvas: false, labels: 0 };
+  const cb = canvas.getBoundingClientRect();
+  let col = slide.querySelector('h1, h2, h3');
+  while (col && col.parentElement !== slide) col = col.parentElement;
+  let labels = 0;
+  for (const el of slide.querySelectorAll('*')) {
+    if (el.closest('aside.notes, script, style, template, header, footer') || (col && col.contains(el))) continue;
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) || !vis(el)) continue;
+    if (parseFloat(getComputedStyle(el).fontSize) < 23.5) continue;
+    let abs = false;
+    for (let a = el; a !== slide && !abs; a = a.parentElement) abs = /^(absolute|fixed)$/.test(getComputedStyle(a).position);
+    const r = el.getBoundingClientRect();
+    if (abs && r.right > cb.left && r.left < cb.right && r.bottom > cb.top && r.top < cb.bottom) labels++;
+  }
+  return { shapes, canvas: true, labels };
+}
+
 // Effective opacity and text of every text element (visible or not), by key.
 function opacities() {
   const slide = document.querySelector('.slide.is-active');
@@ -267,6 +317,10 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
 
     // Pass 1, normal motion: play every animation, sample frames, inspect each resulting state.
     const count = await page.evaluate(() => __deck.count());
+    const ids = await page.evaluate(() => [...document.querySelectorAll('.stage .slide')].map((s) => s.id));
+    const js = await readFile(join(deckDir, 'slides.js'), 'utf8').catch(() => '');
+    const sketches = parseSketches(js, ids);
+    for (const k of sketches) if (k.missing.length) fail('sketch', k.slides[0] ?? null, `SKETCH ${k.target} lacks ${k.missing.map((f) => f + ':').join(' ')}`);
     const frames = [], finals = [], steps = [];
     const inspect = async (n) => {
       for (const it of await page.evaluate(inspectSlide)) {
@@ -296,6 +350,11 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
       // Diagram edges start undrawn: one never passed to draw() stays invisible.
       for (const id of await page.evaluate(undrawnEdges)) fail('edges', n, `edge ${id} never drawn`);
       for (const d of await page.evaluate(unfinishedLabels)) fail('labels', n, d);
+      const sch = await page.evaluate(schemaProbe);
+      if ((sch.canvas || sch.shapes >= 8) && !sketches.some((k) => k.slides.includes(n))) {
+        fail('sketch', n, `${sch.canvas ? '3D canvas' : `<svg> with ${sch.shapes} shapes`} and no SKETCH ${ids[n - 1]} block in slides.js`);
+      }
+      if (sch.canvas && sch.labels < 2) fail('scene-labels', n, `${sch.labels} label(s) on the 3D scene, need >= 2 anchored HTML labels outside the text column`);
     }
     frameMs = median(frames);
     const slow = fpsVerdict({ gpu, frameMs, baselineFrameMs });

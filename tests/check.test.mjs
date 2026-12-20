@@ -5,7 +5,7 @@ import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { check, deckBytes, fpsVerdict } from '../skill/designer/scripts/check.mjs';
+import { check, deckBytes, fpsVerdict, parseSketches } from '../skill/designer/scripts/check.mjs';
 import { contrastRatio, minRatio, textContrast } from '../skill/designer/scripts/lib/contrast.mjs';
 
 const F = 'tests/fixtures';
@@ -23,6 +23,7 @@ const BAD = {
   'bad-diagram-dim': ['contrast', 1], // an author's opacity on a node still counts
   'bad-undrawn-edge': ['edges', 1],
   'bad-unfinished-label': ['labels', 1],
+  'bad-scene-labels': ['scene-labels', 3], // its names sit in the text column, none on the scene
 };
 
 let tmp, results;
@@ -33,7 +34,7 @@ before(async () => {
   await cp(join(F, 'mini'), heavy, { recursive: true });
   await writeFile(join(heavy, 'clip.bin'), Buffer.alloc(3 * 1024 * 1024 + 1));
   const dirs = { mini: join(F, 'mini'), 'good-realistic': join(F, 'good-realistic'), 'bad-heavy': heavy };
-  for (const name of Object.keys(BAD)) dirs[name] ??= join(F, name);
+  for (const name of [...Object.keys(BAD), 'bad-sketch']) dirs[name] ??= join(F, name);
   const names = Object.keys(dirs);
   const out = await Promise.all(names.map((n) => check(dirs[n])));
   results = Object.fromEntries(names.map((n, i) => [n, out[i]]));
@@ -73,6 +74,35 @@ test('an undrawn diagram edge is named', () => {
 test('labels: a trailing dash and an empty <text> fail, "Source : INSEE" does not', () => {
   assert.deepEqual(results['bad-unfinished-label'].failures.map((f) => f.detail),
     ['empty <text>', '"STOCKAGE —" ends with "—": unfinished label']);
+});
+
+test('sketch: a block missing fields and an unsketched 8-shape <svg> fail; a small icon does not', () => {
+  assert.deepEqual(results['bad-sketch'].failures, [
+    { check: 'sketch', slide: 2, detail: 'SKETCH s2 lacks rich: labels:' },
+    { check: 'sketch', slide: 3, detail: '<svg> with 8 shapes and no SKETCH dots block in slides.js' },
+  ]);
+});
+
+test('scene-labels: two anchored labels pass (mini), names inside the text column do not', () => {
+  assert.equal(results.mini.failures.length, 0);
+  assert.match(results['bad-scene-labels'].failures[0].detail, /^0 label/);
+});
+
+test('parseSketches: slide id or 1-based index, several per block, line comments ignored', () => {
+  const ids = ['cover', 'map', 'flow'];
+  const js = `// SKETCH: doc line
+/* SKETCH cover/s3 · x
+   glance: a  simple: b  rich: c  labels: d */
+/* ==== shared ====
+SKETCH s02 · y
+   glance: a */
+/* SKETCH s9 · out of range
+   glance: simple: rich: labels: */`;
+  assert.deepEqual(parseSketches(js, ids), [
+    { target: 'cover/s3', slides: [1, 3], missing: [] },
+    { target: 's02', slides: [2], missing: ['simple', 'rich', 'labels'] },
+    { target: 's9', slides: [], missing: [] },
+  ]);
 });
 
 test('overflow catches both the long word and the clipped accent', () => {

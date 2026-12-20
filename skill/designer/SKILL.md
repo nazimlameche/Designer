@@ -110,7 +110,11 @@ never with pixel-positioned text. Check density: a slide reads in 5 seconds. Rea
 family, zoom level, the concept's own metaphor, an ASCII sketch in a comment above the slide in
 `slides.js`, a second pass for depth (layers of reading, one more true dimension, a lens), the
 build order, and only then the tool. The form is free (a building, a river, a
-network, 3D plates); the method is not. Its worked examples show two valid forms per brief.
+network, 3D plates); the method is not, and it leaves a trace: every schema slide (a chart, a
+diagram, a 3D scene) has a `/* SKETCH <slide id>` block with four fields, written before the
+code: `glance:` (the sentence a viewer gets in 3 s), `simple:` (the first clear form),
+`rich:` (one entry per layer the depth pass adds, each naming its brief fact), `labels:` (how
+every element is named on screen). `check` fails a missing block or field (`sketch`).
 
 ### 5. Choreograph
 Read `references/motion.md`. First plan the signature moments (`motion.md`, "Signature
@@ -129,8 +133,9 @@ decoration or generic objects. For each diagram, the tool comes from its sketch
 (`diagrams.md` §1, step 7): Diagram module for boxes joined by links (routing, `focus`, the
 `edges` check), hand SVG for geometric or metaphoric forms, Three.js for spatial ones, CSS 3D
 for a few planes with text. A spatial schema (3D or isometric 2.5D) follows `3d.md` "Spatial
-diagrams": a first-glance sentence, one lit hero, HTML labels anchored with leaders, an
-establishing shot then a focus. Whatever the tool: real text, links that draw on, a step build,
+diagrams": the `glance:` sentence, one lit hero, at least two HTML labels pinned to 3D anchors
+with leaders (`check` fails a 3D scene without them: `scene-labels`), an establishing shot
+then a focus. Whatever the tool: real text, links that draw on, a step build,
 a complete final state.
 
 ### 7. Check yourself
@@ -142,9 +147,11 @@ node <skill>/scripts/capture.mjs ./deck ./captures 3
 (Save the user's brief as `./brief.md` first if it came in the conversation.) Then LOOK at every PNG in `./captures` (final states `sNN.png`, in-between frames
 `sNN-aK-fI.png`): overlaps, text over busy zones, empty bands, crowded diagrams, frames where
 two texts cross. Then review each final capture against this list (no script checks it):
-- the slide's claim is readable in 3 seconds; a spatial schema says its first-glance sentence;
+- the slide's claim is readable in 3 seconds; each schema says its SKETCH `glance:` sentence
+  (look 3 s, say what you see, compare); every `rich:` entry is visible in the final state;
 - every colour, pattern and shape encoding has its key on screen (a direct label or a legend,
-  `dataviz.md` §2), not only in a reverted step or the notes;
+  `dataviz.md` §2), not only in a reverted step or the notes; a stacked or segmented bar
+  carries its values on or beside each segment, a key alone is not enough;
 - each diagram has more than one reading (structure, state, annotation; `diagrams.md` step 5);
 - the ground is calm behind every text block, and the same family on every slide.
 Fix and re-run until the checks pass and the captures look designed.
@@ -207,6 +214,8 @@ PDF / PPTX on request: `references/export.md`.
 | text-size | `NNpx < 24px` | raise to `--t-xs` (24 px) or more; SVG text counts at its rendered size (viewBox scale) |
 | contrast | `ratio < min` | darken/lighten the token; muted text on surface is the usual culprit; opacity on text counts |
 | edges | `edge X never drawn` | pass it to `d.draw()` in enter or a step |
+| sketch | `SKETCH X lacks rich: …` / `… and no SKETCH X block` | write the block above the slide, first line `/* SKETCH <slide id>`, with `glance:` `simple:` `rich:` `labels:` (`diagrams.md` step 4) |
+| scene-labels | `N label(s) on the 3D scene` | name the scene's elements with ≥ 2 HTML labels pinned to 3D anchors, outside the text column (`3d.md` step 5) |
 | labels | `"X —" ends with "—": unfinished label` / `empty <text>` | a text ending in —, –, : or … (or an empty label shape) in the final state: write the value that should follow, or drop the dash |
 | fps | frame time vs baseline | lighter scene: fewer vertices, lower `setPixelRatio`, fewer particles (`references/3d.md`) |
 | reduced-motion | `opacity A instead of B` | the final state must not depend on a loop or a JS timer; put reveals in `tl`, hidden state in CSS |

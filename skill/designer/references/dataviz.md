@@ -36,6 +36,10 @@ If it is two or three numbers, it is not a chart: use figures side by side.
   by the title or a label. A key lives in the final state: a step that introduces an encoding
   shows its key in the same step and it stays; never only in the notes or a reverted step.
   Two encodings of one bar chart on different slides keep the same key.
+- **Composed marks carry their values.** A stacked or segmented bar (a cost split, a share of a
+  whole) writes each segment's value and name on the segment, or beside it with a short leader
+  when the segment is too thin; a key alone (coloured borders, swatches) makes the eye shuttle
+  and cannot be read from the back of the room. The total sits at the end of the bar.
 - Text in text colours (ink / muted), not in the series colour; the mark beside it carries
   identity. Exception: a reference line's label may take the line's colour if it passes AA.
 - Emphasis by form: the point that matters is the accent (last dot, the key bar); everything
@@ -75,6 +79,7 @@ below zero), never morph between charts of different scales.
 - One accent, one claim; everything else recessive.
 - In the final capture, take one encoding at a time: can each colour and
   pattern be named from the screen alone? If not, add its label or legend.
+- Every segment of a stacked or segmented bar shows its value on or beside it.
 - Labels ≥ 24 px; no label collision in the capture (look at `capture.mjs` frames too: labels
   appearing before their mark look wrong).
 - Sample data labelled as such. Never invent data: missing numbers are `[à compléter]`.

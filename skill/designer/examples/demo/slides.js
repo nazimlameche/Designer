@@ -7,6 +7,16 @@ const css = (name) => getComputedStyle(document.documentElement).getPropertyValu
 const lines = (el) => SplitText.create(el, { type: 'lines', mask: 'lines' }).lines;
 
 // ---- 1. Cover: the swell of the chenal, drawn as depth lines ---------------------------------
+/* SKETCH cover · the swell under the title, our row of rotors in the accent
+   glance: our rotors sit in the chenal's swell
+   simple: depth lines of the sea under the title, one in the accent
+   rich: one row in the accent = where the rotors stand (brief: the site in the chenal);
+         the coordinates = where the chenal is (brief: the site)
+   labels: the accent row "Nos hydroliennes" on a pill with a leader; the coordinates top right
+   [ meta · title · lead ]                       48°50′ N, 3°00′ O
+   ~~~~~~~~~~~~~~ swell, 44 rows, fading far ~~~~~~~~~~~~~~
+   ~~~~~~~~~~~~~~~~~~~~~ row 7 accent ~~~~~ [Nos hydroliennes]
+   build: title lines · meta · lead · swell sweeps front to back · label */
 
 const ROWS = 44, COLS = 160;
 
@@ -58,7 +68,8 @@ Deck.slide('cover', {
     tl.from(lines(q('.display')), { yPercent: 100, duration: 0.9, stagger: 0.1, ease: 'power4.out' })
       .from(q('.cover-text .meta'), { opacity: 0, y: 12, duration: 0.5, ease: 'power3.out' }, 0.15)
       .from(q('.lead'), { opacity: 0, y: 16, duration: 0.6, ease: 'power3.out' }, 0.35)
-      .from(q('.coords'), { opacity: 0, duration: 0.6, ease: 'power2.out' }, 0.6);
+      .from(q('.coords'), { opacity: 0, duration: 0.6, ease: 'power2.out' }, 0.6)
+      .from(q('.pin'), { opacity: 0, duration: 0.6, ease: 'power2.out' }, 2.4); // once the swell has swept in
 
     ctx.useThree().then(({ THREE, scene, camera }) => {
       const { group, uniforms } = swell(THREE, css('--ink'), css('--accent'));

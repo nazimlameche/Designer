@@ -10,6 +10,12 @@ Deck.slide('points', {
   ],
 });
 
+/* SKETCH scene · one spinning cube
+   glance: a cube turns on its Y axis
+   simple: the cube alone
+   rich: none, a test fixture
+   labels: "Cube" and "Axe Y" placed beside it
+*/
 Deck.slide('scene', {
   enter(tl, ctx) {
     ctx.useThree().then(({ THREE, scene }) => {

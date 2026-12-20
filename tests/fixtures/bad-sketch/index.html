@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sketch fixture</title>
+  <link rel="stylesheet" href="runtime/deck.css">
+  <link rel="stylesheet" href="deck.css">
+</head>
+<body>
+  <div class="deck">
+    <div class="stage">
+      <section class="slide" id="intro">
+        <h1>Plain text, small icon</h1>
+        <svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="18" fill="#fff"/><rect x="10" y="10" width="20" height="20" fill="#111"/></svg>
+        <aside class="notes">No schema here: no SKETCH needed.</aside>
+      </section>
+      <section class="slide" id="bars">
+        <h1>Eight bars</h1>
+        <svg viewBox="0 0 800 300" width="800" height="300">
+          <rect x="0" y="100" width="60" height="200" fill="#6cf"/><rect x="100" y="80" width="60" height="220" fill="#6cf"/>
+          <rect x="200" y="60" width="60" height="240" fill="#6cf"/><rect x="300" y="120" width="60" height="180" fill="#6cf"/>
+          <rect x="400" y="40" width="60" height="260" fill="#6cf"/><rect x="500" y="90" width="60" height="210" fill="#6cf"/>
+          <rect x="600" y="70" width="60" height="230" fill="#6cf"/><rect x="700" y="20" width="60" height="280" fill="#6cf"/>
+        </svg>
+        <aside class="notes">An SVG of eight shapes and a SKETCH block that lacks two fields.</aside>
+      </section>
+      <section class="slide" id="dots">
+        <h1>Eight dots</h1>
+        <svg viewBox="0 0 800 100" width="800" height="100">
+          <circle cx="50" cy="50" r="30" fill="#fc6"/><circle cx="150" cy="50" r="30" fill="#fc6"/><circle cx="250" cy="50" r="30" fill="#fc6"/><circle cx="350" cy="50" r="30" fill="#fc6"/>
+          <circle cx="450" cy="50" r="30" fill="#fc6"/><circle cx="550" cy="50" r="30" fill="#fc6"/><circle cx="650" cy="50" r="30" fill="#fc6"/><circle cx="750" cy="50" r="30" fill="#fc6"/>
+        </svg>
+        <aside class="notes">An SVG of eight shapes and no SKETCH block at all.</aside>
+      </section>
+    </div>
+  </div>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="runtime/deck.js"></script>
+  <script src="slides.js"></script>
+</body>
+</html>

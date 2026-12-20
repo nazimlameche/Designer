@@ -2,7 +2,10 @@
 // Scope selectors to the slide (q) and prefer tl.from(), so leaving or stepping back reverts cleanly.
 // Durations: 0.4-0.8 s, ease-out ('power3.out') to enter, stagger under 0.5 s in total.
 // MOMENTS (step 5, references/motion.md): one line per act: act · slides · technique · what it shows.
-// SKETCH: above each schema slide, the ASCII sketch of references/diagrams.md §1 (elements, relations, order, build).
+// SKETCH (references/diagrams.md §1, step 4): above every schema slide (a diagram, a chart, a 3D
+// scene), one block comment whose first line starts `SKETCH <slide id>` (or `s<N>`, several joined
+// by "/"), with four fields: glance: simple: rich: labels:. check.mjs fails a block missing one, and
+// a slide with an <svg> of 8+ shapes or a 3D canvas that no block names. Model above 'diagram' below.
 gsap.registerPlugin(SplitText);
 
 Deck.slide('title', {
@@ -45,6 +48,14 @@ Deck.slide('scene', {
   still(ctx) { ctx.el.querySelector('.still').hidden = false; },
 });
 */
+
+/* SKETCH diagram · [question → form family · metaphor · tool]
+   glance: [the one sentence a viewer must get in 3 s]
+   simple: [the first clear form, in one line]
+   rich: [one entry per layer the depth pass adds, each naming the brief fact it carries]
+   labels: [how every mark is named on screen: direct label, legend, anchored label]
+   [ASCII sketch: every element and mark in its own slot, the relations, the reading order]
+   build: [what each click adds, in the order of the argument] */
 
 /* Diagram slide: edges drawn under the HTML nodes. Contract: runtime/diagram.js header.
 Deck.slide('diagram', {
