@@ -5,3 +5,6 @@ h2 { font-size: 56px; margin: 0; }
 .grid > div { background: #262626; padding: 16px; }
 .grid > .hd { font-weight: 700; }
 .diagram { height: 200px; }
+.diagram.big { height: 400px; flex: none; }
+.grid.small { flex: none; font-size: 24px; }
+.grid.small > div { padding: 10px 14px; }

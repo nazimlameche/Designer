@@ -39,7 +39,11 @@ const median = (xs) => {
 // SKETCH blocks of slides.js (diagrams.md §1 step 4). A block comment with a line starting
 // `SKETCH <target>`; <target> names its slides, several joined by "/" or ",": a slide id
 // (`cover`) or a 1-based index (`s4`, `s04`). Each block carries the four method fields.
+// `unnamed` holds an opt-out phrase found in its labels: field ("not named here", "pas nommées"):
+// every drawn distinction carries a label or is removed (3d.md, diagrams.md).
 export const SKETCH_FIELDS = ['glance', 'simple', 'rich', 'labels'];
+// ponytail: a phrase list in English and French, not a reading of the scene; add phrasings as runs show them.
+export const UNNAMED = /\b(?:not|never)\s+(?:named|labell?ed)|\bun(?:named|labell?ed)\b|\b(?:pas|non|jamais)\s+(?:nommé|étiqueté|libellé)e?s?|\bsans\s+(?:nom|libellé|étiquette)s?(?![\p{L}])/iu;
 export function parseSketches(js, ids) {
   const out = [];
   for (const [c] of js.matchAll(/\/\*[\s\S]*?\*\//g)) {
@@ -52,7 +56,10 @@ export function parseSketches(js, ids) {
       return k && +k[1] >= 1 && +k[1] <= ids.length ? +k[1] : null;
     }).filter(Boolean);
     const missing = SKETCH_FIELDS.filter((f) => !new RegExp(`\\b${f}\\s*:`).test(c));
-    out.push({ target: m[1], slides, missing });
+    // The labels: field runs until the next `field:` line, an ASCII-layout line or the comment's end.
+    const labels = /\blabels\s*:([\s\S]*?)(?=\n[ \t*]*(?:[a-z]+\s*:|\[)|\*\/|$)/.exec(c);
+    const unnamed = labels && UNNAMED.exec(labels[1])?.[0];
+    out.push({ target: m[1], slides, missing, unnamed: unnamed ?? null });
   }
   return out;
 }
@@ -256,6 +263,26 @@ export function labelOverlaps(boxes) {
   return out;
 }
 
+// The body of the active slide (voidProbe, textGrid): under its title (a title in a side column
+// starts it at the top), above its take-away or footer, inside its padding. Without a title, the
+// content box. Installed in the page as window.__chkZone.
+function bodyZone(slide) {
+  const vis = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const title = [...slide.querySelectorAll('h1, h2, h3')].find(vis);
+  const sb = slide.getBoundingClientRect(), cs = getComputedStyle(slide);
+  const inner = sb.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  let col = title;
+  while (col && col.parentElement !== slide) col = col.parentElement;
+  // A title in a side column: the body is the whole content box, the column included.
+  const top = !col || col.getBoundingClientRect().width < 0.6 * inner ? sb.top + parseFloat(cs.paddingTop) : title.getBoundingClientRect().bottom;
+  const ends = [...slide.querySelectorAll('footer, .foot, .take, [data-takeaway]')].filter(vis)
+    .map((e) => e.getBoundingClientRect().top).filter((t) => t > top);
+  return {
+    left: sb.left + parseFloat(cs.paddingLeft), right: sb.right - parseFloat(cs.paddingRight),
+    top, bottom: Math.min(sb.bottom - parseFloat(cs.paddingBottom), ...ends),
+  };
+}
+
 // Pixel probes run on a PNG screenshot of the final state, taken with the ground motif
 // (.stage::before/::after) hidden, so "ground" is the stage's background colour alone.
 // Decoded in the page (installed as window.__chkShot): an <img> drawn on a canvas, no PNG decoder.
@@ -302,18 +329,7 @@ async function voidProbe(b64) {
   const vis = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const title = [...slide.querySelectorAll('h1, h2, h3')].find(vis);
   if (!title || title.tagName === 'H1') return null;
-  const sb = slide.getBoundingClientRect(), cs = getComputedStyle(slide);
-  const inner = sb.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  let col = title;
-  while (col.parentElement !== slide) col = col.parentElement;
-  // A title in a side column: the body is the whole content box, the column included.
-  const top = col.getBoundingClientRect().width < 0.6 * inner ? sb.top + parseFloat(cs.paddingTop) : title.getBoundingClientRect().bottom;
-  const ends = [...slide.querySelectorAll('footer, .foot, .take, [data-takeaway]')].filter(vis)
-    .map((e) => e.getBoundingClientRect().top).filter((t) => t > top);
-  const zone = {
-    left: sb.left + parseFloat(cs.paddingLeft), right: sb.right - parseFloat(cs.paddingRight),
-    top, bottom: Math.min(sb.bottom - parseFloat(cs.paddingBottom), ...ends),
-  };
+  const zone = __chkZone(slide);
   let words = 0;
   const walk = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT);
   for (let n; (n = walk.nextNode());) {
@@ -356,7 +372,11 @@ async function voidProbe(b64) {
 // Text standing in for a diagram (diagrams.md §1): in the final state, >= 12 text cells of
 // >= 6 words each, aligned in a grid (each shares its left edge with another cell, and its top
 // edge with another). A cell is the block holding the text. Cells inside [data-table-is-claim]
-// do not count. Returns the cell count and whether the container opted out anywhere.
+// do not count. Returns the cell count, whether the container opted out anywhere, and two areas
+// as shares of the body: `grid`, the cells' union box; `drawn`, the sum over drawings of each
+// one's box (an <svg>'s visible shapes, the Three.js canvas, the [data-node] set), so a thin
+// header strip and a chip row stay thin wherever they sit.
+// ponytail: boxes, not ink; a diagram drawn in HTML/CSS without [data-node] counts as text.
 function textGrid() {
   const slide = document.querySelector('.slide.is-active');
   const block = (e) => { while (e !== slide && /^(inline|contents)$/.test(getComputedStyle(e).display)) e = e.parentElement; return e; };
@@ -371,7 +391,23 @@ function textGrid() {
   const cells = [...words].filter(([, k]) => k >= 6).map(([u]) => u.getBoundingClientRect());
   const near = (a, b) => Math.abs(a - b) <= 4;
   const grid = cells.filter((r) => cells.some((s) => s !== r && near(s.left, r.left)) && cells.some((s) => s !== r && near(s.top, r.top)));
-  return { cells: grid.length, optOut: !!slide.querySelector('[data-table-is-claim]') };
+  const z = __chkZone(slide);
+  // Area of the rects' union box, clipped to the body.
+  const area = (rs) => {
+    if (!rs.length) return 0;
+    const w = Math.min(z.right, Math.max(...rs.map((r) => r.right))) - Math.max(z.left, Math.min(...rs.map((r) => r.left)));
+    const h = Math.min(z.bottom, Math.max(...rs.map((r) => r.bottom))) - Math.max(z.top, Math.min(...rs.map((r) => r.top)));
+    return Math.max(0, w) * Math.max(0, h);
+  };
+  const vis = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const box = (e) => e.getBoundingClientRect();
+  const drawn = [...slide.querySelectorAll('svg')].filter(vis)
+    .map((s) => area([...s.querySelectorAll('path, rect, circle, ellipse, line, polyline, polygon')].filter(vis).map(box)))
+    .concat([...slide.querySelectorAll('canvas.deck-three')].filter(vis).map((c) => area([box(c)])))
+    .concat(area([...slide.querySelectorAll('[data-node]')].filter(vis).map(box)))
+    .reduce((a, b) => a + b, 0);
+  const body = area([z]) || 1;
+  return { cells: grid.length, optOut: !!slide.querySelector('[data-table-is-claim]'), grid: area(grid) / body, drawn: drawn / body };
 }
 
 // Effective opacity and text of every text element (visible or not), by key.
@@ -408,6 +444,8 @@ async function groundShot(page, labels) {
 }
 
 export const TEXT_GRID_CELLS = 12;
+// A grid over 40 % of the body outweighing every drawing on the slide fails, drawn or not.
+export const TEXT_GRID_SHARE = 0.4;
 // Tuned on the examples, the template and a 10-slide generated deck: the two slides seen with an
 // empty band measured 0.21 and 0.25; every other dense slide <= 0.18. Sparse slides (< 60 words
 // in the body: a statement, three points) keep their calm space and are not judged.
@@ -429,7 +467,7 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
   let current = null; // slide being exercised, for console attribution
   let navErrors = null; // page errors collected during the navigation walk
   let fontsOffline = false;
-  const measured = { void: {} }; // largest empty share of each slide's body, for tuning and self-review
+  const measured = { void: {}, textGrid: {} }; // void: largest empty share of the body; textGrid: [cells, grid share, drawn share]
   const allowed = (u) => { try { return ALLOWED_HOSTS.has(new URL(u).hostname); } catch { return false; } };
 
   const bytes = await deckBytes(deckDir);
@@ -473,14 +511,17 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
       return name;
     });
     gpu = renderer && !SOFTWARE_GL.test(renderer) ? 'hardware' : 'software';
-    await page.evaluate(`window.__chkShot = ${shotPixels}`);
+    await page.evaluate(`window.__chkShot = ${shotPixels}; window.__chkZone = ${bodyZone}`);
 
     // Pass 1, normal motion: play every animation, sample frames, inspect each resulting state.
     const count = await page.evaluate(() => __deck.count());
     const ids = await page.evaluate(() => [...document.querySelectorAll('.stage .slide')].map((s) => s.id));
     const js = await readFile(join(deckDir, 'slides.js'), 'utf8').catch(() => '');
     const sketches = parseSketches(js, ids);
-    for (const k of sketches) if (k.missing.length) fail('sketch', k.slides[0] ?? null, `SKETCH ${k.target} lacks ${k.missing.map((f) => f + ':').join(' ')}`);
+    for (const k of sketches) {
+      if (k.missing.length) fail('sketch', k.slides[0] ?? null, `SKETCH ${k.target} lacks ${k.missing.map((f) => f + ':').join(' ')}`);
+      if (k.unnamed) fail('sketch', k.slides[0] ?? null, `SKETCH ${k.target} labels: leaves a drawn distinction unnamed ("${k.unnamed}"): label it on the drawing, or remove it`);
+    }
     const frames = [], finals = [], steps = [];
     const inspect = async (n) => {
       for (const it of await page.evaluate(inspectSlide)) {
@@ -523,7 +564,12 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
       const grid = await page.evaluate(textGrid);
       if (grid.optOut && !sketches.some((k) => k.slides.includes(n))) fail('sketch', n, `data-table-is-claim and no SKETCH ${ids[n - 1]} block saying why in simple:`);
       const drawn = sch.canvas || sch.shapes >= 8 || await page.evaluate(() => !!document.querySelector('.slide.is-active [data-node]'));
+      measured.textGrid[n] = [grid.cells, +grid.grid.toFixed(3), +grid.drawn.toFixed(3)];
       if (grid.cells >= TEXT_GRID_CELLS && !drawn) fail('text-grid', n, `${grid.cells} text cells of >= 6 words in a grid, no diagram: draw the stages, or mark the container data-table-is-claim`);
+      else if (grid.cells >= TEXT_GRID_CELLS && grid.grid > TEXT_GRID_SHARE && grid.drawn < grid.grid) {
+        const pc = (x) => Math.round(x * 100);
+        fail('text-grid', n, `${grid.cells} text cells span ${pc(grid.grid)} % of the body > ${pc(TEXT_GRID_SHARE)} %, the drawing ${pc(grid.drawn)} %: a strip or a chip row is decoration; draw the stages larger than the grid, or mark it data-table-is-claim`);
+      }
       const v = await page.evaluate(voidProbe, await groundShot(page, false));
       measured.void[n] = v && [+v.share.toFixed(3), v.words];
       if (v && v.words >= VOID_WORDS && v.share > VOID_SHARE) {

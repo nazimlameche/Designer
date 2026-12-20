@@ -8,7 +8,7 @@ Deck.slide('compare', {});
 
 /* SKETCH path · four stages on a path
    glance: a book goes through four stages in order
-   simple: four boxes joined by arrows, the details below each stage
+   simple: four large boxes joined by arrows, the details in a smaller table below
    rich: none, a test fixture
    labels: stage names on the boxes
 */

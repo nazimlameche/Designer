@@ -118,7 +118,8 @@ network, 3D plates); the method is not, and it leaves a trace: every schema slid
 diagram, a 3D scene) has a `/* SKETCH <slide id>` block with four fields, written before the
 code: `glance:` (the sentence a viewer gets in 3 s), `simple:` (the first clear form),
 `rich:` (one entry per layer the depth pass adds, each naming its brief fact), `labels:` (how
-every element is named on screen). `check` fails a missing block or field (`sketch`).
+every element is named on screen; every drawn distinction is named or removed, no opt-out).
+`check` fails a missing block or field, or an opt-out in `labels:` (`sketch`).
 
 ### 5. Choreograph
 Read `references/motion.md`. First plan the signature moments (`motion.md`, "Signature
@@ -140,8 +141,9 @@ for a few planes with text. A spatial schema (3D or isometric 2.5D) follows `3d.
 diagrams": the `glance:` sentence, one lit hero, HTML labels pinned to 3D anchors with leaders,
 one per noun of the `glance:` sentence that is drawn, each on its part and never over a mesh
 or another label (`check`: `scene-labels`), claim-carrying links ≥ 3:1 and ≥ 3 px against the
-ground, an establishing shot then a focus. Whatever the tool: real text, links that draw on, a step build,
-a complete final state.
+ground, an establishing shot then a focus. Its hero object is designed, not a default box: a
+readable silhouette, one dominant mass, a shape per kind of entity (`3d.md` step 3). Whatever
+the tool: real text, links that draw on, a step build, a complete final state.
 
 ### 7. Check yourself
 ```bash
@@ -160,6 +162,8 @@ two texts cross. Then review each final capture against this list (no script che
 - each diagram has more than one reading (structure, state, annotation; `diagrams.md` step 5);
 - a 3D or spatial scene names each noun of its `glance:` sentence on its part, and every link
   that carries the claim is visible at a glance (`3d.md` step 5);
+- every visual distinction drawn (a separate part, a colour, a layer, a material) carries a
+  label on screen, or is removed: "named on a later slide" does not count;
 - no empty rectangle larger than about a quarter of the body (title bottom to take-away):
   grow the visual or re-balance the columns; `check` reports each slide's largest share
   in `measured.void`;
@@ -226,9 +230,9 @@ PDF / PPTX on request: `references/export.md`.
 | text-size | `NNpx < 24px` | raise to `--t-xs` (24 px) or more; SVG text counts at its rendered size (viewBox scale) |
 | contrast | `ratio < min` | darken/lighten the token; muted text on surface is the usual culprit; opacity on text counts |
 | edges | `edge X never drawn` | pass it to `d.draw()` in enter or a step |
-| sketch | `SKETCH X lacks rich: …` / `… and no SKETCH X block` | write the block above the slide, first line `/* SKETCH <slide id>`, with `glance:` `simple:` `rich:` `labels:` (`diagrams.md` step 4) |
+| sketch | `SKETCH X lacks rich: …` / `… and no SKETCH X block` / `labels: leaves a drawn distinction unnamed` | write the block above the slide, first line `/* SKETCH <slide id>`, with `glance:` `simple:` `rich:` `labels:` (`diagrams.md` step 4); name every drawn part, colour or layer on screen, or remove it |
 | scene-labels | `N label(s) on the 3D scene` / `labels "A" and "B" overlap` / `label "A" covers a mesh` | one HTML label per drawn noun of `glance:`, pinned to 3D anchors outside the text column; move the pill to calm ground and lengthen its leader (`3d.md` step 5) |
-| text-grid | `N text cells of >= 6 words in a grid, no diagram` | draw the stages and annotate them in a few words (`diagrams.md` §1); if comparing across rows is the claim, mark the container `data-table-is-claim` and say why in the SKETCH `simple:` |
+| text-grid | `N text cells of >= 6 words in a grid, no diagram` / `N text cells span X % of the body > 40 %, the drawing Y %` | draw the stages larger than the text and annotate them in a few words; a header strip or chip row is decoration (`diagrams.md` §1); if comparing across rows is the claim, mark the container `data-table-is-claim` and say why in the SKETCH `simple:` |
 | void | `empty WxH px at X,Y = N % of the body` | grow the main visual to the free height or re-balance the columns (`ux.md`, "Fill the body"); the zone runs from the title to `.take` / `.foot` / `footer` / `[data-takeaway]` |
 | labels | `"X —" ends with "—": unfinished label` / `empty <text>` | a text ending in —, –, : or … (or an empty label shape) in the final state: write the value that should follow, or drop the dash |
 | fps | frame time vs baseline | lighter scene: fewer vertices, lower `setPixelRatio`, fewer particles (`references/3d.md`) |

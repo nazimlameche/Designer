@@ -56,3 +56,14 @@ the failure seen, the rule that prevents it. Newest last. At most 150 lines; mer
   body"); `check` fails `void` on dense slides (largest empty rectangle > 20 % of the body).
 - 2026-12-20 · novatech-v03 · A valuation slide packed many 24 px secondary notes in narrow
   blocks. On screen, only what the speaker says aloud; the rest to notes or an annex reference.
+- 2026-12-20 · novatech-v04 · Kept: `void` and `text-grid` pushed balanced, denser bodies (largest
+  empty share 12 %, down from 21–25 %); numbered items placed on the drawing itself made the
+  list and the drawing answer each other (`diagrams.md` step 5).
+- 2026-12-20 · novatech-v04 · A 3D cover drew three stacked layers and its SKETCH said "not named
+  here, named later": the viewer saw a distinction and could not read it. Every drawn
+  distinction is named or removed; `check` fails `sketch` on an opt-out in `labels:`.
+- 2026-12-20 · novatech-v04 · The cover's entities were default grey cubes. Design the hero
+  object (`3d.md` step 3): silhouette, one dominant mass, a shape per kind of entity, rim light.
+- 2026-12-20 · novatech-v04 · A 5×4 grid of sentences passed `text-grid` because a chevron strip
+  and a chip row counted as "drawn". The rule now weighs areas: a grid over 40 % of the body
+  that outweighs every drawing fails. A strip or chip row is decoration, not the diagram.

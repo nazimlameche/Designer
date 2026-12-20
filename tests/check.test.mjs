@@ -26,6 +26,7 @@ const BAD = {
   'bad-scene-labels': ['scene-labels', 3], // its names sit in the text column, none on the scene
   'bad-scene-cover': ['scene-labels', 1], // one label on the mesh, two labels on each other
   'bad-text-grid': ['text-grid', 1], // 12 sentences in a grid, nothing drawn
+  'bad-text-grid-strip': ['text-grid', 1], // a thin strip of boxes above a grid that fills the body
   'bad-void': ['void', 1], // dense content placed at the top, the body's lower half empty
 };
 
@@ -96,9 +97,15 @@ test('scene-labels: a label over a mesh and two overlapping labels are named', (
     ['labels "North" and "Axis" overlap', 'label "Core" covers a mesh']);
 });
 
-test('text-grid: a table kept with data-table-is-claim + SKETCH, or under a drawn path, passes', () => {
+test('text-grid: a table kept with data-table-is-claim + SKETCH, or under a larger drawing, passes', () => {
   assert.deepEqual(results['good-text-grid'].failures, []);
-  assert.match(results['bad-text-grid'].failures[0].detail, /^12 text cells/);
+  const [, grid, drawn] = results['good-text-grid'].measured.textGrid[2];
+  assert.ok(drawn > grid, `drawing ${drawn} should outweigh the table ${grid}`);
+  assert.match(results['bad-text-grid'].failures[0].detail, /^12 text cells of >= 6 words/);
+});
+
+test('text-grid: a decorative strip does not excuse a grid that fills the body', () => {
+  assert.match(results['bad-text-grid-strip'].failures[0].detail, /^12 text cells span \d+ % of the body > 40 %, the drawing \d+ %/);
 });
 
 test('void: the largest empty rectangle and its share of the body are reported', () => {
@@ -117,10 +124,23 @@ SKETCH s02 · y
 /* SKETCH s9 · out of range
    glance: simple: rich: labels: */`;
   assert.deepEqual(parseSketches(js, ids), [
-    { target: 'cover/s3', slides: [1, 3], missing: [] },
-    { target: 's02', slides: [2], missing: ['simple', 'rich', 'labels'] },
-    { target: 's9', slides: [], missing: [] },
+    { target: 'cover/s3', slides: [1, 3], missing: [], unnamed: null },
+    { target: 's02', slides: [2], missing: ['simple', 'rich', 'labels'], unnamed: null },
+    { target: 's9', slides: [], missing: [], unnamed: null },
   ]);
+});
+
+test('parseSketches: an opt-out phrase in labels: is caught, other fields and plain labels are not', () => {
+  const k = (labels, rest = '') => parseSketches(`/* SKETCH cover · x
+   glance: a  simple: b  rich: the unnamed part of the brief
+   labels: ${labels}
+   [ layout ] not named
+   build: c ${rest} */`, ['cover'])[0].unnamed;
+  assert.equal(k('the hub on the hub; the three layers are\n           not named here (slide 4)'), 'not named');
+  assert.equal(k('le socle ; les couches ne sont pas nommées ici'), 'pas nommées');
+  assert.equal(k('rings unlabeled'), 'unlabeled');
+  assert.equal(k('anneaux sans libellé'), 'sans libellé');
+  assert.equal(k('every ring named on its rim, the nominal value on the axis'), null);
 });
 
 test('overflow catches both the long word and the clipped accent', () => {

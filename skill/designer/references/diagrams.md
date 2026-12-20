@@ -30,10 +30,15 @@ stage that says what it is, what transits between them, the one example that tra
 then attach the attributes as short annotations on each stage (2–5 words, on the drawing), or
 reveal them one stage at a time, the full sentence going to the notes. Keep a full table only
 when reading *across rows* is the claim (the same question answered differently by each
-option), and write that reason in the SKETCH `simple:` line. `check` fails `text-grid` when a
-final state holds ≥ 12 cells of ≥ 6 words aligned in a grid with nothing drawn (no `<svg>` of
-8+ shapes, no 3D canvas, no diagram node); a container marked `data-table-is-claim` is
-exempt, and the slide then needs its SKETCH block.
+option), and write that reason in the SKETCH `simple:` line. A header strip of chevrons or a
+row of chips above the grid is decoration, not the diagram: the diagram is the thing that
+occupies the space and carries the stages; the text hangs off it. `check` fails `text-grid`
+when a final state holds ≥ 12 cells of ≥ 6 words aligned in a grid and either nothing is drawn
+(no `<svg>` of 8+ shapes, no 3D canvas, no diagram node), or the cells' union box spans
+> 40 % of the body (title to take-away) while the drawings' boxes (each `<svg>`'s shapes, the
+canvas, the diagram nodes) add up to less than it. A container marked `data-table-is-claim` is
+exempt, and the slide then needs its SKETCH block. `measured.textGrid` gives, per slide,
+`[cells, grid share, drawn share]`.
 
 **2. For an architecture, choose the zoom level.** From Simon Brown's C4 model: **context** (the
 system as one box, the people and systems around it), **containers** (the deployable blocks
@@ -59,6 +64,9 @@ and it holds four fields, filled before the code:
 - `simple:` the first clear form (step 4), in one line;
 - `rich:` what the depth pass (step 5) adds, one entry per layer, each naming the brief fact it carries;
 - `labels:` how every visual element is named on screen (direct label, legend, anchored label).
+  Every visual distinction you draw (a separate part, a colour, a layer, a material) carries a
+  label or is removed: a distinction left unnamed is noise. No opt-out: `check` fails `sketch`
+  on "not named", "pas nommé", "unlabeled", "sans libellé" and the like in this field.
 `check` fails a block missing a field (`sketch`), and a slide whose final state holds an `<svg>`
 of 8+ shapes or a 3D canvas that no block names. The form stays free; the trace does not.
 ```text
@@ -86,7 +94,9 @@ picture holds a second and third reading for whoever looks longer:
 - **three layers of reading**: (1) the *structure*, seen from the back of the room (shapes,
   positions, the hero); (2) the *state* on the same marks: flows, quantities, status (stroke
   width, fill value, a dashed or hatched mark); (3) the *annotation*: the numbers and short
-  callouts written on the drawing, at the place they are about, not in a side list;
+  callouts written on the drawing, at the place they are about, not in a side list; when a
+  list must stay beside it, number its items and put each number on its part of the drawing,
+  so the list and the drawing answer each other;
 - **encode one more true dimension** from the brief, the one the claim leans on: volume
   (stroke width or area ∝ the quantity), time (position, a ghost of the before, dashed for
   planned), ownership (an enclosure or band per owner), risk (value or hatch on the fragile
