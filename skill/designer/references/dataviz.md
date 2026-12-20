@@ -18,6 +18,9 @@ animated deck. A chart slide makes one claim; the chart proves it in under 10 se
 | forecast | the actual solid, the projection dashed, revealed after (§9 of techniques) |
 
 If it is two or three numbers, it is not a chart: use figures side by side.
+If it is stages × attributes in sentences, it is not a table either: draw the stages and
+annotate them (`diagrams.md` §1, "Stages × attributes"). A table stays only when comparing
+across its rows is the claim; the SKETCH `simple:` line says so (`check`: `text-grid`).
 
 ## 2. Anatomy
 

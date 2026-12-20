@@ -24,6 +24,9 @@ const BAD = {
   'bad-undrawn-edge': ['edges', 1],
   'bad-unfinished-label': ['labels', 1],
   'bad-scene-labels': ['scene-labels', 3], // its names sit in the text column, none on the scene
+  'bad-scene-cover': ['scene-labels', 1], // one label on the mesh, two labels on each other
+  'bad-text-grid': ['text-grid', 1], // 12 sentences in a grid, nothing drawn
+  'bad-void': ['void', 1], // dense content placed at the top, the body's lower half empty
 };
 
 let tmp, results;
@@ -34,7 +37,7 @@ before(async () => {
   await cp(join(F, 'mini'), heavy, { recursive: true });
   await writeFile(join(heavy, 'clip.bin'), Buffer.alloc(3 * 1024 * 1024 + 1));
   const dirs = { mini: join(F, 'mini'), 'good-realistic': join(F, 'good-realistic'), 'bad-heavy': heavy };
-  for (const name of [...Object.keys(BAD), 'bad-sketch']) dirs[name] ??= join(F, name);
+  for (const name of [...Object.keys(BAD), 'bad-sketch', 'good-text-grid']) dirs[name] ??= join(F, name);
   const names = Object.keys(dirs);
   const out = await Promise.all(names.map((n) => check(dirs[n])));
   results = Object.fromEntries(names.map((n, i) => [n, out[i]]));
@@ -86,6 +89,21 @@ test('sketch: a block missing fields and an unsketched 8-shape <svg> fail; a sma
 test('scene-labels: two anchored labels pass (mini), names inside the text column do not', () => {
   assert.equal(results.mini.failures.length, 0);
   assert.match(results['bad-scene-labels'].failures[0].detail, /^0 label/);
+});
+
+test('scene-labels: a label over a mesh and two overlapping labels are named', () => {
+  assert.deepEqual(results['bad-scene-cover'].failures.map((f) => f.detail),
+    ['labels "North" and "Axis" overlap', 'label "Core" covers a mesh']);
+});
+
+test('text-grid: a table kept with data-table-is-claim + SKETCH, or under a drawn path, passes', () => {
+  assert.deepEqual(results['good-text-grid'].failures, []);
+  assert.match(results['bad-text-grid'].failures[0].detail, /^12 text cells/);
+});
+
+test('void: the largest empty rectangle and its share of the body are reported', () => {
+  assert.match(results['bad-void'].failures[0].detail, /^empty 1728x\d+ px at 96,\d+ = \d+ % of the body > 20 %/);
+  assert.ok(results.mini.measured.void[1] === null, 'h1 slides are not judged');
 });
 
 test('parseSketches: slide id or 1-based index, several per block, line comments ignored', () => {

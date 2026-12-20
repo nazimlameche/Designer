@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Text grid, allowed</title>
+  <link rel="stylesheet" href="runtime/deck.css">
+  <link rel="stylesheet" href="deck.css">
+</head>
+<body>
+  <div class="deck">
+    <div class="stage">
+      <section class="slide" id="compare">
+        <h2>Each stage has its own rule, row by row</h2>
+        <div class="grid" data-table-is-claim>
+          <div class="hd">Acquisition</div><div class="hd">Cataloguing</div><div class="hd">Lending</div><div class="hd">Repair</div>
+          <div>Librarians choose titles from publisher lists every month</div>
+          <div>Each book receives a shelf mark and a barcode label</div>
+          <div>Readers borrow up to six books for three weeks</div>
+          <div>Damaged covers are glued and taped by the volunteers</div>
+          <div>Requests from readers are reviewed at the weekly meeting</div>
+          <div>Records are shared with the regional catalogue every night</div>
+          <div>Reminders are sent by email two days before the due date</div>
+          <div>Books beyond repair are sold at the yearly fair</div>
+          <div>Donations are accepted when the shelf space allows it</div>
+          <div>Series are grouped so that readers find the next volume</div>
+          <div>Returned books are checked for missing pages and stains</div>
+          <div>Repaired books return to the shelves within one week</div>
+        </div>
+        <aside class="notes">The comparison across rows is the claim: the table stays, and the SKETCH says why.</aside>
+      </section>
+      <section class="slide" id="path">
+        <h2>How a book travels through the library</h2>
+        <svg class="diagram" viewBox="0 0 1728 200" role="img" aria-label="Four stages joined by arrows">
+          <rect x="0" y="60" width="300" height="80" fill="#3a6"/><rect x="476" y="60" width="300" height="80" fill="#3a6"/>
+          <rect x="952" y="60" width="300" height="80" fill="#3a6"/><rect x="1428" y="60" width="300" height="80" fill="#3a6"/>
+          <line x1="300" y1="100" x2="476" y2="100" stroke="#fff" stroke-width="4"/><line x1="776" y1="100" x2="952" y2="100" stroke="#fff" stroke-width="4"/>
+          <line x1="1252" y1="100" x2="1428" y2="100" stroke="#fff" stroke-width="4"/><circle cx="864" cy="100" r="10" fill="#fff"/>
+        </svg>
+        <div class="grid">
+          <div class="hd">Acquisition</div><div class="hd">Cataloguing</div><div class="hd">Lending</div><div class="hd">Repair</div>
+          <div>Librarians choose titles from publisher lists every month</div>
+          <div>Each book receives a shelf mark and a barcode label</div>
+          <div>Readers borrow up to six books for three weeks</div>
+          <div>Damaged covers are glued and taped by the volunteers</div>
+          <div>Requests from readers are reviewed at the weekly meeting</div>
+          <div>Records are shared with the regional catalogue every night</div>
+          <div>Reminders are sent by email two days before the due date</div>
+          <div>Books beyond repair are sold at the yearly fair</div>
+          <div>Donations are accepted when the shelf space allows it</div>
+          <div>Series are grouped so that readers find the next volume</div>
+          <div>Returned books are checked for missing pages and stains</div>
+          <div>Repaired books return to the shelves within one week</div>
+        </div>
+        <aside class="notes">The same cells under a drawing of the path: the stages have a visual form.</aside>
+      </section>
+    </div>
+  </div>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="runtime/deck.js"></script>
+  <script src="slides.js"></script>
+</body>
+</html>

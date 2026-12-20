@@ -104,7 +104,11 @@ that decision and its reason in the `deck.css` header (`art-direction.md` §2): 
 
 ### 4. Build the slides
 HTML and CSS first, no motion. Lay everything out with flex/grid inside the slide's padding,
-never with pixel-positioned text. Check density: a slide reads in 5 seconds. Read
+never with pixel-positioned text. Check density: a slide reads in 5 seconds. Lay the body out
+for its full height, title to take-away: grow the main visual or re-balance the columns rather
+than stacking from the top (`ux.md`, "Fill the body"; `check` fails a dense body with a large
+empty rectangle: `void`). Stages described by the same attributes are a diagram with short
+annotations, not a table of sentences (`diagrams.md` §1, `check`: `text-grid`). Read
 `references/ux.md` (hierarchy, density, contrast); for a chart, `references/dataviz.md`.
 **Every schema goes through the method of `references/diagrams.md` §1**: question → form
 family, zoom level, the concept's own metaphor, an ASCII sketch in a comment above the slide in
@@ -133,9 +137,10 @@ decoration or generic objects. For each diagram, the tool comes from its sketch
 (`diagrams.md` §1, step 7): Diagram module for boxes joined by links (routing, `focus`, the
 `edges` check), hand SVG for geometric or metaphoric forms, Three.js for spatial ones, CSS 3D
 for a few planes with text. A spatial schema (3D or isometric 2.5D) follows `3d.md` "Spatial
-diagrams": the `glance:` sentence, one lit hero, at least two HTML labels pinned to 3D anchors
-with leaders (`check` fails a 3D scene without them: `scene-labels`), an establishing shot
-then a focus. Whatever the tool: real text, links that draw on, a step build,
+diagrams": the `glance:` sentence, one lit hero, HTML labels pinned to 3D anchors with leaders,
+one per noun of the `glance:` sentence that is drawn, each on its part and never over a mesh
+or another label (`check`: `scene-labels`), claim-carrying links ≥ 3:1 and ≥ 3 px against the
+ground, an establishing shot then a focus. Whatever the tool: real text, links that draw on, a step build,
 a complete final state.
 
 ### 7. Check yourself
@@ -153,6 +158,13 @@ two texts cross. Then review each final capture against this list (no script che
   `dataviz.md` §2), not only in a reverted step or the notes; a stacked or segmented bar
   carries its values on or beside each segment, a key alone is not enough;
 - each diagram has more than one reading (structure, state, annotation; `diagrams.md` step 5);
+- a 3D or spatial scene names each noun of its `glance:` sentence on its part, and every link
+  that carries the claim is visible at a glance (`3d.md` step 5);
+- no empty rectangle larger than about a quarter of the body (title bottom to take-away):
+  grow the visual or re-balance the columns; `check` reports each slide's largest share
+  in `measured.void`;
+- secondary notes on screen are only what the speaker says aloud; the rest goes to the notes
+  or an annex reference (`ux.md`, "Density");
 - the ground is calm behind every text block, and the same family on every slide.
 Fix and re-run until the checks pass and the captures look designed.
 
@@ -215,7 +227,9 @@ PDF / PPTX on request: `references/export.md`.
 | contrast | `ratio < min` | darken/lighten the token; muted text on surface is the usual culprit; opacity on text counts |
 | edges | `edge X never drawn` | pass it to `d.draw()` in enter or a step |
 | sketch | `SKETCH X lacks rich: …` / `… and no SKETCH X block` | write the block above the slide, first line `/* SKETCH <slide id>`, with `glance:` `simple:` `rich:` `labels:` (`diagrams.md` step 4) |
-| scene-labels | `N label(s) on the 3D scene` | name the scene's elements with ≥ 2 HTML labels pinned to 3D anchors, outside the text column (`3d.md` step 5) |
+| scene-labels | `N label(s) on the 3D scene` / `labels "A" and "B" overlap` / `label "A" covers a mesh` | one HTML label per drawn noun of `glance:`, pinned to 3D anchors outside the text column; move the pill to calm ground and lengthen its leader (`3d.md` step 5) |
+| text-grid | `N text cells of >= 6 words in a grid, no diagram` | draw the stages and annotate them in a few words (`diagrams.md` §1); if comparing across rows is the claim, mark the container `data-table-is-claim` and say why in the SKETCH `simple:` |
+| void | `empty WxH px at X,Y = N % of the body` | grow the main visual to the free height or re-balance the columns (`ux.md`, "Fill the body"); the zone runs from the title to `.take` / `.foot` / `footer` / `[data-takeaway]` |
 | labels | `"X —" ends with "—": unfinished label` / `empty <text>` | a text ending in —, –, : or … (or an empty label shape) in the final state: write the value that should follow, or drop the dash |
 | fps | frame time vs baseline | lighter scene: fewer vertices, lower `setPixelRatio`, fewer particles (`references/3d.md`) |
 | reduced-motion | `opacity A instead of B` | the final state must not depend on a loop or a JS timer; put reveals in `tl`, hidden state in CSS |

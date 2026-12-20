@@ -22,6 +22,11 @@ A slide is read from 5 metres in 5 seconds while someone talks. Everything below
 - ≤ 5 items in a list; a list of 6+ is a table, a grid or two slides.
 - One chart per slide; one diagram per slide.
 - Empty space is structure: a slide 40 % empty reads faster than one filled edge to edge.
+  But it is *distributed* space (margins, gaps between groups), not a hole: content stacked
+  from the top that leaves a band empty above the take-away reads as unfinished.
+- Secondary notes on screen (the small grey lines under an item) are only what the speaker
+  says aloud while pointing at it. Everything else goes to the notes or an annex reference
+  ("détail : annexe B"); several 24 px notes packed in narrow blocks is a document, not a slide.
 
 ## Layout on the 1920×1080 stage
 
@@ -38,6 +43,13 @@ A slide is read from 5 metres in 5 seconds while someone talks. Everything below
   - **diagram**: title, then columns by role;
   - **ask**: decisions as a numbered list, an illustration of what they build.
 - Align to a few edges: the left text edge is the same on every slide.
+- **Fill the body.** The body runs from the title's bottom to the take-away (or foot). Lay it
+  out with its height in mind, never only from the top: grow the main visual to the free
+  height (`flex: 1` on the chart, diagram or timeline; a taller track, larger nodes), or
+  re-balance the columns so they end on the same line, or move the take-away up and let space
+  sit in the margins. In the capture, look for any empty rectangle larger than about a quarter
+  of the body. `check` fails `void` on a dense body (≥ 60 words) whose largest empty rectangle
+  (ground colour, motif ignored) exceeds 20 % of it; sparse slides keep their calm space.
 - A foot (context left, page number right) on content slides; none on the cover.
 
 ## Contrast and legibility

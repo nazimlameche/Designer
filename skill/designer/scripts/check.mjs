@@ -1,5 +1,5 @@
 // Blocking checks (SPEC §9): node check.mjs <deckDir> [--baseline-frame-ms N]
-// Prints { passed, gpu, frameMs, failures: [{ check, slide, detail }], skipped } and exits 1 on any failure.
+// Prints { passed, gpu, frameMs, failures: [{ check, slide, detail }], skipped, measured } and exits 1 on any failure.
 import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -225,16 +225,153 @@ function schemaProbe() {
   let col = slide.querySelector('h1, h2, h3');
   while (col && col.parentElement !== slide) col = col.parentElement;
   let labels = 0;
+  const boxes = new Map(); // positioned box of each label -> its rect and text, marked for the cover test
   for (const el of slide.querySelectorAll('*')) {
     if (el.closest('aside.notes, script, style, template, header, footer') || (col && col.contains(el))) continue;
     if (![...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) || !vis(el)) continue;
     if (parseFloat(getComputedStyle(el).fontSize) < 23.5) continue;
-    let abs = false;
-    for (let a = el; a !== slide && !abs; a = a.parentElement) abs = /^(absolute|fixed)$/.test(getComputedStyle(a).position);
+    let abs = null;
+    for (let a = el; a !== slide && !abs; a = a.parentElement) if (/^(absolute|fixed)$/.test(getComputedStyle(a).position)) abs = a;
     const r = el.getBoundingClientRect();
-    if (abs && r.right > cb.left && r.left < cb.right && r.bottom > cb.top && r.top < cb.bottom) labels++;
+    if (abs && r.right > cb.left && r.left < cb.right && r.bottom > cb.top && r.top < cb.bottom) {
+      labels++;
+      if (!boxes.has(abs)) {
+        const b = abs.getBoundingClientRect();
+        abs.setAttribute('data-chk-label', '');
+        boxes.set(abs, { text: abs.textContent.trim().replace(/\s+/g, ' ').slice(0, 30), left: b.left, top: b.top, right: b.right, bottom: b.bottom });
+      }
+    }
   }
-  return { shapes, canvas: true, labels };
+  return { shapes, canvas: true, labels, boxes: [...boxes.values()] };
+}
+
+// Two scene labels overlapping each other (more than 4 px both ways).
+export function labelOverlaps(boxes) {
+  const out = [];
+  boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => {
+    if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4) {
+      out.push(`labels "${a.text}" and "${b.text}" overlap`);
+    }
+  }));
+  return out;
+}
+
+// Pixel probes run on a PNG screenshot of the final state, taken with the ground motif
+// (.stage::before/::after) hidden, so "ground" is the stage's background colour alone.
+// Decoded in the page (installed as window.__chkShot): an <img> drawn on a canvas, no PNG decoder.
+async function shotPixels(b64) {
+  const img = new Image();
+  img.src = `data:image/png;base64,${b64}`;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(img, 0, 0);
+  x.fillStyle = getComputedStyle(document.querySelector('.stage')).backgroundColor;
+  x.fillRect(0, 0, 1, 1);
+  const g = x.getImageData(0, 0, 1, 1).data; // the ground colour, as the canvas paints it
+  x.drawImage(img, 0, 0);
+  return { d: x.getImageData(0, 0, c.width, c.height).data, w: c.width, g };
+}
+
+// Scene labels whose box (labels hidden for the shot) lies over the scene's meshes: more than
+// 25 % of its pixels far (> 24 per channel) from the ground.
+async function labelsOverMesh([b64, boxes]) {
+  const { d, w, g } = await __chkShot(b64);
+  return boxes.filter((b) => {
+    let n = 0, far = 0;
+    for (let y = Math.ceil(b.top) + 2; y < b.bottom - 2; y++) {
+      for (let x = Math.ceil(b.left) + 2; x < b.right - 2; x++) {
+        const i = (y * w + x) * 4;
+        n++;
+        if (Math.max(Math.abs(d[i] - g[0]), Math.abs(d[i + 1] - g[1]), Math.abs(d[i + 2] - g[2])) > 24) far++;
+      }
+    }
+    return n && far / n > 0.25;
+  }).map((b) => `label "${b.text}" covers a mesh`);
+}
+
+// Largest empty rectangle in the body zone of the active slide: below its title (first visible
+// h1-h3; a title in a side column starts the zone at the top), above its take-away or footer
+// (`footer`, `.foot`, `.take`, `[data-takeaway]`), inside its padding. Empty = 4 px cells whose
+// every pixel is within 6 per channel of the ground. Also counts the body's words.
+// Returns null without a title or for an h1 (cover, section title: calm space is chosen there).
+// ponytail: zone found by convention (title, take-away classes), not by layout analysis.
+async function voidProbe(b64) {
+  const slide = document.querySelector('.slide.is-active');
+  const vis = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const title = [...slide.querySelectorAll('h1, h2, h3')].find(vis);
+  if (!title || title.tagName === 'H1') return null;
+  const sb = slide.getBoundingClientRect(), cs = getComputedStyle(slide);
+  const inner = sb.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  let col = title;
+  while (col.parentElement !== slide) col = col.parentElement;
+  // A title in a side column: the body is the whole content box, the column included.
+  const top = col.getBoundingClientRect().width < 0.6 * inner ? sb.top + parseFloat(cs.paddingTop) : title.getBoundingClientRect().bottom;
+  const ends = [...slide.querySelectorAll('footer, .foot, .take, [data-takeaway]')].filter(vis)
+    .map((e) => e.getBoundingClientRect().top).filter((t) => t > top);
+  const zone = {
+    left: sb.left + parseFloat(cs.paddingLeft), right: sb.right - parseFloat(cs.paddingRight),
+    top, bottom: Math.min(sb.bottom - parseFloat(cs.paddingBottom), ...ends),
+  };
+  let words = 0;
+  const walk = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) {
+    const el = n.parentElement, r = el.getBoundingClientRect();
+    if (el.closest('aside.notes, script, style, template') || !vis(el)) continue;
+    if (r.top >= zone.top - 1 && r.bottom <= zone.bottom + 1) words += n.data.split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t)).length;
+  }
+  const { d, w, g } = await __chkShot(b64);
+  const C = 4, c0 = Math.ceil(zone.left / C), c1 = Math.floor(zone.right / C);
+  const r0 = Math.ceil(zone.top / C), r1 = Math.floor(zone.bottom / C);
+  if (c1 <= c0 || r1 <= r0) return null;
+  const empty = (r, c) => {
+    for (let y = r * C; y < r * C + C; y++) {
+      for (let x = c * C; x < c * C + C; x++) {
+        const i = (y * w + x) * 4;
+        if (Math.max(Math.abs(d[i] - g[0]), Math.abs(d[i + 1] - g[1]), Math.abs(d[i + 2] - g[2])) > 6) return false;
+      }
+    }
+    return true;
+  };
+  // Largest rectangle of empty cells: histogram of empty run heights, one stack pass per row.
+  const h = new Array(c1 - c0).fill(0);
+  let best = { a: 0 };
+  for (let r = r0; r < r1; r++) {
+    for (let c = c0; c < c1; c++) h[c - c0] = empty(r, c) ? h[c - c0] + 1 : 0;
+    const st = [];
+    for (let i = 0; i <= h.length; i++) {
+      const v = i < h.length ? h[i] : 0;
+      while (st.length && h[st.at(-1)] >= v) {
+        const hh = h[st.pop()], l = st.length ? st.at(-1) + 1 : 0, a = hh * (i - l);
+        if (a > best.a) best = { a, x: (c0 + l) * C, y: (r - hh + 1) * C, w: (i - l) * C, h: hh * C };
+      }
+      st.push(i);
+    }
+  }
+  const area = (c1 - c0) * (r1 - r0);
+  return { words, share: best.a / area, rect: best.a ? { x: best.x, y: best.y, w: best.w, h: best.h } : null };
+}
+
+// Text standing in for a diagram (diagrams.md §1): in the final state, >= 12 text cells of
+// >= 6 words each, aligned in a grid (each shares its left edge with another cell, and its top
+// edge with another). A cell is the block holding the text. Cells inside [data-table-is-claim]
+// do not count. Returns the cell count and whether the container opted out anywhere.
+function textGrid() {
+  const slide = document.querySelector('.slide.is-active');
+  const block = (e) => { while (e !== slide && /^(inline|contents)$/.test(getComputedStyle(e).display)) e = e.parentElement; return e; };
+  const words = new Map();
+  const walk = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) {
+    const el = n.parentElement;
+    if (el.closest('aside.notes, script, style, template, svg, [data-table-is-claim]') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const u = block(el);
+    words.set(u, (words.get(u) ?? 0) + n.data.split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t)).length);
+  }
+  const cells = [...words].filter(([, k]) => k >= 6).map(([u]) => u.getBoundingClientRect());
+  const near = (a, b) => Math.abs(a - b) <= 4;
+  const grid = cells.filter((r) => cells.some((s) => s !== r && near(s.left, r.left)) && cells.some((s) => s !== r && near(s.top, r.top)));
+  return { cells: grid.length, optOut: !!slide.querySelector('[data-table-is-claim]') };
 }
 
 // Effective opacity and text of every text element (visible or not), by key.
@@ -256,6 +393,27 @@ function opacities() {
   return res;
 }
 
+// Screenshot of the page, ground motif hidden (and the scene labels, when `labels`), as base64.
+async function groundShot(page, labels) {
+  await page.evaluate((labels) => {
+    const s = document.createElement('style');
+    s.id = '__chk';
+    s.textContent = `.stage::before, .stage::after { visibility: hidden !important }${labels ? ' [data-chk-label] { visibility: hidden !important }' : ''}`;
+    document.head.append(s);
+    return new Promise(requestAnimationFrame);
+  }, labels);
+  const png = await page.screenshot();
+  await page.evaluate(() => document.getElementById('__chk').remove());
+  return png.toString('base64');
+}
+
+export const TEXT_GRID_CELLS = 12;
+// Tuned on the examples, the template and a 10-slide generated deck: the two slides seen with an
+// empty band measured 0.21 and 0.25; every other dense slide <= 0.18. Sparse slides (< 60 words
+// in the body: a statement, three points) keep their calm space and are not judged.
+export const VOID_SHARE = 0.2;
+export const VOID_WORDS = 60;
+
 // ---- The check ------------------------------------------------------------------------------
 
 export async function check(deckDir, { baselineFrameMs } = {}) {
@@ -271,6 +429,7 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
   let current = null; // slide being exercised, for console attribution
   let navErrors = null; // page errors collected during the navigation walk
   let fontsOffline = false;
+  const measured = { void: {} }; // largest empty share of each slide's body, for tuning and self-review
   const allowed = (u) => { try { return ALLOWED_HOSTS.has(new URL(u).hostname); } catch { return false; } };
 
   const bytes = await deckBytes(deckDir);
@@ -314,6 +473,7 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
       return name;
     });
     gpu = renderer && !SOFTWARE_GL.test(renderer) ? 'hardware' : 'software';
+    await page.evaluate(`window.__chkShot = ${shotPixels}`);
 
     // Pass 1, normal motion: play every animation, sample frames, inspect each resulting state.
     const count = await page.evaluate(() => __deck.count());
@@ -346,6 +506,7 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
         await inspect(n);
       }
       await page.evaluate(() => __deck.finish());
+      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
       finals[n] = await page.evaluate(opacities);
       // Diagram edges start undrawn: one never passed to draw() stays invisible.
       for (const id of await page.evaluate(undrawnEdges)) fail('edges', n, `edge ${id} never drawn`);
@@ -355,6 +516,20 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
         fail('sketch', n, `${sch.canvas ? '3D canvas' : `<svg> with ${sch.shapes} shapes`} and no SKETCH ${ids[n - 1]} block in slides.js`);
       }
       if (sch.canvas && sch.labels < 2) fail('scene-labels', n, `${sch.labels} label(s) on the 3D scene, need >= 2 anchored HTML labels outside the text column`);
+      if (sch.canvas) {
+        for (const d of labelOverlaps(sch.boxes)) fail('scene-labels', n, d);
+        for (const d of await page.evaluate(labelsOverMesh, [await groundShot(page, true), sch.boxes])) fail('scene-labels', n, d);
+      }
+      const grid = await page.evaluate(textGrid);
+      if (grid.optOut && !sketches.some((k) => k.slides.includes(n))) fail('sketch', n, `data-table-is-claim and no SKETCH ${ids[n - 1]} block saying why in simple:`);
+      const drawn = sch.canvas || sch.shapes >= 8 || await page.evaluate(() => !!document.querySelector('.slide.is-active [data-node]'));
+      if (grid.cells >= TEXT_GRID_CELLS && !drawn) fail('text-grid', n, `${grid.cells} text cells of >= 6 words in a grid, no diagram: draw the stages, or mark the container data-table-is-claim`);
+      const v = await page.evaluate(voidProbe, await groundShot(page, false));
+      measured.void[n] = v && [+v.share.toFixed(3), v.words];
+      if (v && v.words >= VOID_WORDS && v.share > VOID_SHARE) {
+        const { x, y, w, h } = v.rect;
+        fail('void', n, `empty ${w}x${h} px at ${x},${y} = ${Math.round(v.share * 100)} % of the body > ${VOID_SHARE * 100} % (${v.words} words): grow the main visual or re-balance the columns`);
+      }
     }
     frameMs = median(frames);
     const slow = fpsVerdict({ gpu, frameMs, baselineFrameMs });
@@ -418,7 +593,7 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
     await rm(tmp, { recursive: true, force: true });
   }
 
-  return { passed: !failures.length, gpu, frameMs, failures, skipped, fontsOffline };
+  return { passed: !failures.length, gpu, frameMs, failures, skipped, fontsOffline, measured };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -1,0 +1,6 @@
+.stage { background: #111; color: #fff; font: 28px/1.3 sans-serif; }
+.slide { padding: 80px 96px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; }
+h2 { font-size: 56px; margin: 0; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.cols p { margin: 0; background: #262626; padding: 16px; }
+.take { margin: auto 0 0; font-weight: 700; }

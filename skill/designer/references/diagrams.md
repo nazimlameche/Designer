@@ -23,6 +23,18 @@ Napkin* (2008): each of the six questions has its own family of pictures.
 A slide may mix two (a network whose point is a count: how + how much); choose the one the
 claim is about and let the other support it.
 
+**Stages × attributes is a diagram, not a table.** Content that reads as stages (a path, a
+pipeline, a lifecycle) each described by the same attributes (where it is stored, how fresh,
+who owns it) is a "how" question: draw the stages as the diagram (the path itself, a shape per
+stage that says what it is, what transits between them, the one example that travels along),
+then attach the attributes as short annotations on each stage (2–5 words, on the drawing), or
+reveal them one stage at a time, the full sentence going to the notes. Keep a full table only
+when reading *across rows* is the claim (the same question answered differently by each
+option), and write that reason in the SKETCH `simple:` line. `check` fails `text-grid` when a
+final state holds ≥ 12 cells of ≥ 6 words aligned in a grid with nothing drawn (no `<svg>` of
+8+ shapes, no 3D canvas, no diagram node); a container marked `data-table-is-claim` is
+exempt, and the slide then needs its SKETCH block.
+
 **2. For an architecture, choose the zoom level.** From Simon Brown's C4 model: **context** (the
 system as one box, the people and systems around it), **containers** (the deployable blocks
 inside: apps, stores, message bus), **components** (the parts of one container). One level

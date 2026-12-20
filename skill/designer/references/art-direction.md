@@ -112,7 +112,9 @@ subject is fine when the rest is specific), and the signature must make it unmis
 
 - A grid: the same left edge, the same top for titles, the foot at the same place.
 - Real content from the brief, set like a publication: precise numbers, units, sources.
-- Few elements, each placed on purpose; generous space; strong size contrast.
+- Few elements, each placed on purpose; generous space; strong size contrast. Generous space
+  is distributed by the layout (margins, gaps, the visual grown to the body's height), never a
+  leftover band where the content stopped (`ux.md`, "Fill the body").
 - One signature device used consistently (a colour role, a line style, a texture).
 - Images that are the subject (territory, product, people of the brief), generated stills of
   your own 3D scene, or none. No placeholder stock.

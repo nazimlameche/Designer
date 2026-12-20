@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Scene cover fixture</title>
+  <link rel="stylesheet" href="runtime/deck.css">
+  <link rel="stylesheet" href="deck.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+  <div class="deck">
+    <div class="stage">
+      <section class="slide" id="scene">
+        <div class="still" hidden>Still image</div>
+        <p class="label" style="position:absolute;left:880px;top:500px;margin:0">Core</p>
+        <p class="label" style="position:absolute;left:1400px;top:200px;margin:0">North</p>
+        <p class="label" style="position:absolute;left:1440px;top:230px;margin:0">Axis</p>
+        <aside class="notes">One label sits on the cube, two labels overlap.</aside>
+      </section>
+    </div>
+  </div>
+  <script src="vendor/gsap.min.js"></script>
+  <script src="runtime/deck.js"></script>
+  <script src="slides.js"></script>
+</body>
+</html>

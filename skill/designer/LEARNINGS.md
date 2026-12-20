@@ -40,3 +40,19 @@ the failure seen, the rule that prevents it. Newest last. At most 150 lines; mer
   pin labels to 3D anchors as in `examples/showcase/slides.js` (`pinLabels`).
 - 2026-12-20 · novatech-v02 · A stacked bar was keyed only by coloured borders. Composed marks
   carry their values on or beside each segment (`dataviz.md` §2).
+- 2026-12-20 · novatech-v03 · Kept: a dark slate ground with a fine grid and one warm accent
+  was comfortable over the whole deck and gave strong contrast. A learning about grounds
+  (calm, toned, high contrast), not a rule to go dark: choose the tone from the world (`art-direction.md` §4).
+- 2026-12-20 · novatech-v03 · A 3D cover had labels, but they named the whole ("the base", "N
+  sites") while the three stacked layers stayed unnamed; its cables were near-invisible on the
+  ground and one pill sat on a cube. Labels come from the nouns of `glance:`, one per drawn part;
+  claim-carrying links ≥ 3:1 and ≥ 3 px (`3d.md` step 5). `scene-labels` now also fails
+  overlapping pills and a pill over a mesh.
+- 2026-12-20 · novatech-v03 · A "how it works" slide was a 5×4 grid of sentences; the flow it
+  described had no drawing. Stages × attributes are drawn as the path, annotated per stage
+  (`diagrams.md` §1); `check` fails `text-grid` unless `data-table-is-claim` + SKETCH reason.
+- 2026-12-20 · novatech-v03 · A timeline and a risk matrix were stacked from the top and left a
+  wide empty band above the take-away. Lay the body out for its height (`ux.md`, "Fill the
+  body"); `check` fails `void` on dense slides (largest empty rectangle > 20 % of the body).
+- 2026-12-20 · novatech-v03 · A valuation slide packed many 24 px secondary notes in narrow
+  blocks. On screen, only what the speaker says aloud; the rest to notes or an annex reference.
