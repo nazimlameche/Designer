@@ -49,6 +49,17 @@ Un skill Claude Code, **Designer**, qui crée des présentations animées (GSAP,
 | v0.4 | Libellés 3D sémantiques, checks `text-grid` et `void`, notes secondaires allégées | novatech-v04 | 3,26 $ | **Meilleure version à ce jour** : compositions denses et équilibrées, numéros posés sur le schéma. Restent : couches de la cover non nommées, tableau qui contourne `text-grid`. |
 | v0.5 | Toute distinction dessinée est nommée ou retirée ; méthode « objet héros » 3D ; `text-grid` mesuré en surface | novatech-v05 · [artefact](https://claude.ai/artifact/7unmAqZ94sPGJFzTWWJwgb) | 4,14 $ | **Meilleure version à ce jour** : cover lisible (3 couches nommées, pays en bâtiments, nouveaux pays en fil de fer), vraie chaîne dessinée pour « comment ça marche ». Restent : bloc euros serré (s06), grille de critères dense sous le schéma. |
 
+Retour utilisateur sur la v0.5 (2026-12-21) : fond trop fade ; passer à un autre référentiel.
+
+### Phase 4 — Deuxième banc : revue de Sprint 2 SIGL (2026-12-21 →)
+
+- Source : artefact de l'utilisateur « Sprint 2 DATA BI · Un socle solide avant les KPI » (template SIGL Corporate 2026, 9 slides, schémas animés à étapes). Brief extrait dans `harness/briefs/sigl-sprint2.md` : contenu seul, charte SIGL décrite, libertés autorisées (remake).
+- `runs/gen.mjs` prend le chemin du brief en 2ᵉ argument.
+
+| Version | Ce qui a changé dans le skill | Run | Coût | Résultat |
+|---|---|---|---|---|
+| v0.6 | Fond « avec présence » en trois couches (champ tonal ΔL* 8–15, motif fin, grande figure du sujet recadrée), calme sous le texte, variation par acte, fonds de template redessinés en CSS ; check `ground` (écart L* du fond nu ≥ 8, mesuré 3,9 sur novatech-v05) ; template de base mis à jour | sigl-v06 | en cours | |
+
 ## Ce qu'on a appris
 
 - Le générateur applique ce qui est **vérifié** et saute ce qui n'est que conseillé : chaque méthode importante doit laisser une trace contrôlable (v0.2 → v0.3).
@@ -58,7 +69,7 @@ Un skill Claude Code, **Designer**, qui crée des présentations animées (GSAP,
 
 ## Reste à faire
 
-- Retour de l'utilisateur sur la v0.5.
+- Juger sigl-v06 et créer l'artefact.
 - Le générateur et les scripts supposent `node`, `claude` et Chromium Playwright disponibles : après un redémarrage, PATH et cache Playwright ont dû être rétablis (2026-12-21).
 - `generate()` doit nettoyer les dossiers `/tmp/designer-gen-*` orphelins.
 - Plan d'origine : tâche 8 (12 briefs de test, à valider), 9b, 10–13 (juge, décision, boucle de réflexion, jugement final), revue de branche, merge (avec accord).
