@@ -1,0 +1,8 @@
+/* Ground: slate L*7 lit from the top left to L*25, because the fixture needs a ground with presence. */
+.stage { background: #111; color: #fff; font: 64px/1.2 sans-serif; }
+.stage::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 120% at 0% 0%, #3d434c 0%, #111 70%);
+}
+.slide { padding: 120px; box-sizing: border-box; }
+#p1, #p2 { opacity: 0; }

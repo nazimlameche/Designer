@@ -28,6 +28,7 @@ const BAD = {
   'bad-text-grid': ['text-grid', 1], // 12 sentences in a grid, nothing drawn
   'bad-text-grid-strip': ['text-grid', 1], // a thin strip of boxes above a grid that fills the body
   'bad-void': ['void', 1], // dense content placed at the top, the body's lower half empty
+  'bad-ground': ['ground', null], // declares a ground: flat slate with a thin 1 px grid
 };
 
 let tmp, results;
@@ -38,7 +39,7 @@ before(async () => {
   await cp(join(F, 'mini'), heavy, { recursive: true });
   await writeFile(join(heavy, 'clip.bin'), Buffer.alloc(3 * 1024 * 1024 + 1));
   const dirs = { mini: join(F, 'mini'), 'good-realistic': join(F, 'good-realistic'), 'bad-heavy': heavy };
-  for (const name of [...Object.keys(BAD), 'bad-sketch', 'good-text-grid']) dirs[name] ??= join(F, name);
+  for (const name of [...Object.keys(BAD), 'bad-sketch', 'good-text-grid', 'good-ground']) dirs[name] ??= join(F, name);
   const names = Object.keys(dirs);
   const out = await Promise.all(names.map((n) => check(dirs[n])));
   results = Object.fromEntries(names.map((n, i) => [n, out[i]]));
@@ -186,4 +187,11 @@ test('CLI prints JSON and exits 1 on failure (software fps against a 1 ms baseli
   if (out.gpu === 'hardware') return; // the baseline only applies to software rendering
   assert.equal(code, 1);
   assert.deepEqual(out.failures.map((f) => f.check), ['fps']);
+});
+
+test('ground: a declared ground needs presence; a tonal field passes, a thin grid fails', () => {
+  assert.deepEqual(results['good-ground'].failures, []);
+  assert.ok(results['good-ground'].measured.ground[1] >= 8, JSON.stringify(results['good-ground'].measured.ground));
+  assert.match(results['bad-ground'].failures[0].detail, /^bare ground L\* spread < 8 on slide\(s\) 1/);
+  assert.deepEqual(results.mini.measured.ground, {}); // no `Ground:` header, not judged
 });

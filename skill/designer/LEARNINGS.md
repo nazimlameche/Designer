@@ -67,3 +67,8 @@ the failure seen, the rule that prevents it. Newest last. At most 150 lines; mer
 - 2026-12-20 · novatech-v04 · A 5×4 grid of sentences passed `text-grid` because a chevron strip
   and a chip row counted as "drawn". The rule now weighs areas: a grid over 40 % of the body
   that outweighs every drawing fails. A strip or chip row is decoration, not the diagram.
+- 2026-12-21 · novatech-v05 · A toned L*88 ground with a 64 px grid at 5 % ink (bare-ground
+  spread L* 3.9) was judged bland: quiet is not the same as absent. The ground now has
+  presence in three layers (tonal field ΔL* 8–15, thin motif, large cropped figure from the
+  subject) and stays calm under the text (`art-direction.md` §4); `check` fails `ground` below
+  a spread of 8 on decks that declare one.

@@ -1,0 +1,10 @@
+/* Ground: slate L*7, 64 px grid at 6 % white, because the fixture needs a declared but flat ground. */
+.stage { background: #111; color: #fff; font: 64px/1.2 sans-serif; }
+.stage::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+.slide { padding: 120px; box-sizing: border-box; }
+#p1, #p2 { opacity: 0; }

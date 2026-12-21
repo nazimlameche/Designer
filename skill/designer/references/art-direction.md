@@ -73,19 +73,40 @@ world, before the slides.
   major and minor lines), a map (faint contour lines), print and archives (paper grain), a lab
   or a measuring instrument (dot grid), a calm institution (a tonal vignette only). These are
   prompts, not a menu: the motif names something real, like the signature.
-- **Quiet by construction.** Static (no motion in the ground), CSS only: gradients or an SVG
-  data URI (`feTurbulence` for grain). Motif ΔL* ≈ 3–6 from the ground (ink at 4–8 % alpha).
-  Cells on the 8 px grid (48–64 px), aligned with the slide padding so grid and layout agree.
-  Calm behind text: fade it under text zones with a `mask-image` gradient, or let text panels
-  of `--ground` sit over it. A 3D slide clears transparent over it; its fog is the ground colour.
-- **Where it lives.** `--ground` is a colour on `.stage`; the motif goes on `.stage::before`
+- **Presence: three layers.** A flat colour with a thin grid reads as no ground at all: the
+  audience calls it bland. Build the ground in up to three static layers, CSS only:
+  1. *Tonal field* (required): the light of the world, a large gradient across the stage with
+     ΔL* ≈ 8–15 between its lightest and darkest zones (radial light falling from where the
+     text sits towards the edges, a horizon band, a lit desk). Carry the palette's hue in it,
+     not grey: a slate that goes towards the accent, a paper that warms at one edge.
+  2. *Motif* (optional): the surface the subject is drawn on, thin, ΔL* ≈ 3–6 (ink at 4–8 %
+     alpha), cells on the 8 px grid (48–64 px), aligned with the slide padding.
+  3. *Figure* (optional, the strongest): one large drawing from the subject, cropped by the
+     stage edge, at 2–5× the scale of anything on the slides, ΔL* ≈ 4–8: the contour of a
+     plan, a giant chain link, an oversized axis, the deck's signature form in outline. It
+     lives in the margins and corners, never behind a paragraph.
+  `check` measures the bare ground of a deck that declares one: L* spread p95−p5 ≥ 8
+  (`ground`).
+- **Calm where text sits.** The field is lightest (or darkest, on a dark ground) under the text
+  column; motif and figure fade there with a `mask-image` gradient, or text panels of
+  `--ground`/`--surface` sit over them. Recompute AA for `--muted` against the darkest point of
+  the field that text crosses, not only against `--ground`. Static: no motion in the ground.
+  A 3D slide clears transparent over it; its fog is the field's colour at the horizon.
+- **Where it lives.** `--ground` is a colour on `.stage`; field, motif and figure go on
+  `.stage::before` / `.stage::after`
   (template `deck.css`). A `background-image` on `.stage` or `.slide` makes `check` skip the
   contrast of every text above it; on the pseudo-element, text is still measured against
   `--ground`.
-- **One family per deck.** One ground everywhere; a deliberate variation (the cover, act
-  breaks: darker tone or the motif at a larger scale) is declared as a token.
+- **One family per deck, varied by act.** One ground everywhere, and a declared variation that
+  marks the structure: the cover and act breaks take the dark (or inverted) tone, the figure at
+  its largest; content slides keep the field. Switch with a class or `data-ground` on `.stage`
+  set from `enter()`, not with a `background-image` on `.slide`.
+- **A template's ground.** When the user's template has illustrated backgrounds (cover,
+  content, closing), keep their family (palette, where the light falls, what they depict) and
+  redraw them in CSS at the same three layers; their image files are not available to you.
 - **Record it** in the `deck.css` header, under the five lines:
-  `/* Ground: chart stock L*91, 64 px survey grid at 5 % ink, because the subject is a survey. */`
+  `/* Ground: chart stock L*91 falling to L*80 at the corners, 64 px survey grid at 5 % ink,
+  the survey's contour lines cropped bottom right, because the subject is a survey. */`
 
 ## 5. The slop list (remove on sight)
 

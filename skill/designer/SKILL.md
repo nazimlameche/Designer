@@ -97,8 +97,9 @@ kept, every fact stays on screen; finish with the fact-coverage check of `narrat
 Read `references/art-direction.md`. Write five lines (product, character, world, moments,
 signature), then set the tokens in `deck.css` `:root`: palette from the world, two families
 (display + text, Google Fonts only), type scale, spacing. Design the ground (§4): a toned or
-dark `--ground`, never near-white, and a static motif from the deck's world or none, written
-in the header as `Ground: …, because …`. A user template replaces this step:
+dark `--ground`, never near-white, with presence: a tonal field (ΔL* 8–15), optionally a thin
+motif and a large cropped figure from the deck's world, calm under the text; written in the
+header as `Ground: …, because …` (`check`: `ground`). A user template replaces this step:
 keep its tokens. A remake decides keep / evolve / break with the original's look and writes
 that decision and its reason in the `deck.css` header (`art-direction.md` §2): never copy by default.
 

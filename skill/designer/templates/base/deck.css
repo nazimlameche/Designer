@@ -20,16 +20,18 @@
 }
 
 .stage { counter-reset: slide; background: var(--ground); color: var(--ink); font: 400 var(--t-s)/1.4 var(--font-text); }
-/* Ground motif (optional, static). On the pseudo-element so `check` still measures text
-   contrast against --ground. Example, a 64 px survey grid at ~5 % ink:
+/* Ground (static, CSS only). On the pseudo-element so `check` still measures text contrast
+   against --ground. Two layers: a tonal field (light falling from where the text sits towards
+   the edges: presence) and a thin motif from the subject's world (here a 64 px survey grid at
+   ~5 % ink). Replace both with the deck's own; `check` measures the bare ground (`ground`). */
 .stage::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background-image:
     linear-gradient(rgb(26 26 25 / 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(26 26 25 / 0.05) 1px, transparent 1px);
-  background-size: 64px 64px; background-position: var(--s-6) var(--s-6);
+    linear-gradient(90deg, rgb(26 26 25 / 0.05) 1px, transparent 1px),
+    radial-gradient(120% 110% at 28% 30%, transparent 35%, rgb(26 26 25 / 0.2) 100%);
+  background-size: 64px 64px, 64px 64px, 100% 100%; background-position: var(--s-6) var(--s-6), var(--s-6) var(--s-6), 0 0;
 }
-*/
 .slide {
   counter-increment: slide; box-sizing: border-box; padding: var(--s-6);
   display: flex; flex-direction: column; justify-content: center; gap: var(--s-3);

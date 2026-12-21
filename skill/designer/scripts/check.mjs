@@ -429,6 +429,26 @@ function opacities() {
   return res;
 }
 
+// Spread of the ground itself: every slide's content hidden, the stage pseudo-elements (motif,
+// tonal field) kept. L* of every 4th pixel of the stage, spread = p95 - p5. A flat colour with a
+// thin 1 px grid measures ~0: thin lines sit below p5's 5 % of pixels; a tonal field, large
+// shapes or a cropped drawing of the subject raise it.
+async function groundSpread(b64) {
+  const r = document.querySelector('.stage').getBoundingClientRect();
+  const { d, w } = await __chkShot(b64);
+  const lin = (c) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const L = [];
+  for (let y = Math.ceil(r.top); y < r.bottom; y += 4) {
+    for (let x = Math.ceil(r.left); x < r.right; x += 4) {
+      const i = (y * w + x) * 4;
+      const Y = 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]);
+      L.push(Y > 216 / 24389 ? 116 * Math.cbrt(Y) - 16 : (24389 / 27) * Y);
+    }
+  }
+  L.sort((a, b) => a - b);
+  return L.length ? L[Math.floor(L.length * 0.95)] - L[Math.floor(L.length * 0.05)] : 0;
+}
+
 // Screenshot of the page, ground motif hidden (and the scene labels, when `labels`), as base64.
 async function groundShot(page, labels) {
   await page.evaluate((labels) => {
@@ -443,6 +463,21 @@ async function groundShot(page, labels) {
   return png.toString('base64');
 }
 
+// Screenshot of the ground alone: the slides and the deck chrome hidden, the stage's
+// pseudo-elements kept.
+async function bareGroundShot(page) {
+  await page.evaluate(() => {
+    const s = document.createElement('style');
+    s.id = '__chk';
+    s.textContent = '.stage > *, body > :not(.stage):not(:has(.stage)) { visibility: hidden !important }';
+    document.head.append(s);
+    return new Promise(requestAnimationFrame);
+  });
+  const png = await page.screenshot();
+  await page.evaluate(() => document.getElementById('__chk').remove());
+  return png.toString('base64');
+}
+
 export const TEXT_GRID_CELLS = 12;
 // A grid over 40 % of the body outweighing every drawing on the slide fails, drawn or not.
 export const TEXT_GRID_SHARE = 0.4;
@@ -451,6 +486,10 @@ export const TEXT_GRID_SHARE = 0.4;
 // in the body: a statement, three points) keep their calm space and are not judged.
 export const VOID_SHARE = 0.2;
 export const VOID_WORDS = 60;
+// A deck that declares its ground (`Ground:` in deck.css) must give it presence: L* spread of the
+// bare ground >= 8 on every slide. Measured: novatech-v05 (L*88, 64 px grid at 5 % ink, a faint
+// vignette) 3.9, judged bland by its audience.
+export const GROUND_SPREAD = 8;
 
 // ---- The check ------------------------------------------------------------------------------
 
@@ -467,7 +506,7 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
   let current = null; // slide being exercised, for console attribution
   let navErrors = null; // page errors collected during the navigation walk
   let fontsOffline = false;
-  const measured = { void: {}, textGrid: {} }; // void: largest empty share of the body; textGrid: [cells, grid share, drawn share]
+  const measured = { void: {}, textGrid: {}, ground: {} }; // void: largest empty share of the body; textGrid: [cells, grid share, drawn share]
   const allowed = (u) => { try { return ALLOWED_HOSTS.has(new URL(u).hostname); } catch { return false; } };
 
   const bytes = await deckBytes(deckDir);
@@ -518,6 +557,8 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
     const ids = await page.evaluate(() => [...document.querySelectorAll('.stage .slide')].map((s) => s.id));
     const js = await readFile(join(deckDir, 'slides.js'), 'utf8').catch(() => '');
     const sketches = parseSketches(js, ids);
+    const declaresGround = /Ground:/.test(await readFile(join(deckDir, 'deck.css'), 'utf8').catch(() => ''));
+    const flat = [];
     for (const k of sketches) {
       if (k.missing.length) fail('sketch', k.slides[0] ?? null, `SKETCH ${k.target} lacks ${k.missing.map((f) => f + ':').join(' ')}`);
       if (k.unnamed) fail('sketch', k.slides[0] ?? null, `SKETCH ${k.target} labels: leaves a drawn distinction unnamed ("${k.unnamed}"): label it on the drawing, or remove it`);
@@ -572,10 +613,17 @@ export async function check(deckDir, { baselineFrameMs } = {}) {
       }
       const v = await page.evaluate(voidProbe, await groundShot(page, false));
       measured.void[n] = v && [+v.share.toFixed(3), v.words];
+      if (declaresGround) {
+        measured.ground[n] = +(await page.evaluate(groundSpread, await bareGroundShot(page))).toFixed(1);
+        if (measured.ground[n] < GROUND_SPREAD) flat.push(n);
+      }
       if (v && v.words >= VOID_WORDS && v.share > VOID_SHARE) {
         const { x, y, w, h } = v.rect;
         fail('void', n, `empty ${w}x${h} px at ${x},${y} = ${Math.round(v.share * 100)} % of the body > ${VOID_SHARE * 100} % (${v.words} words): grow the main visual or re-balance the columns`);
       }
+    }
+    if (flat.length) {
+      fail('ground', null, `bare ground L* spread < ${GROUND_SPREAD} on slide(s) ${flat.join(', ')} (${flat.map((n) => measured.ground[n]).join(', ')}): a flat colour with a thin motif reads as no ground; add a tonal field or a large drawing from the subject (art-direction.md §4)`);
     }
     frameMs = median(frames);
     const slow = fpsVerdict({ gpu, frameMs, baselineFrameMs });
