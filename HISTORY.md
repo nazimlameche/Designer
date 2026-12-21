@@ -58,7 +58,7 @@ Retour utilisateur sur la v0.5 (2026-12-21) : fond trop fade ; passer à un autr
 
 | Version | Ce qui a changé dans le skill | Run | Coût | Résultat |
 |---|---|---|---|---|
-| v0.6 | Fond « avec présence » en trois couches (champ tonal ΔL* 8–15, motif fin, grande figure du sujet recadrée), calme sous le texte, variation par acte, fonds de template redessinés en CSS ; check `ground` (écart L* du fond nu ≥ 8, mesuré 3,9 sur novatech-v05) ; template de base mis à jour | sigl-v06 | en cours | |
+| v0.6 | Fond « avec présence » en trois couches (champ tonal ΔL* 8–15, motif fin, grande figure du sujet recadrée), calme sous le texte, variation par acte, fonds de template redessinés en CSS ; check `ground` (écart L* du fond nu ≥ 8, mesuré 3,9 sur novatech-v05) ; template de base mis à jour | sigl-v06 · [artefact](https://claude.ai/artifact/DN7JvwxbEBEvWsHQx5UAJ3) | 2,42 $ | Check OK, tous les faits. **Fond nettement plus présent** (écart 13,4 contre 3,9) : marine SIGL éclairé, graticule, arcs radar ; couverture et merci plus sombres. Bons schémas (chaîne + frise, condition qui sort du SQL, jetons arrêtés, fourche des règles). Restent : légendes d'étapes qui s'accumulent (s05, s07 très dense), cover à moitié vide, passage du clair au sombre à valider. |
 
 ## Ce qu'on a appris
 
@@ -69,7 +69,8 @@ Retour utilisateur sur la v0.5 (2026-12-21) : fond trop fade ; passer à un autr
 
 ## Reste à faire
 
-- Juger sigl-v06 et créer l'artefact.
+- Retour de l'utilisateur sur sigl-v06 (fond, passage au sombre).
+- Piste v0.7 : une légende d'étape remplace la précédente au lieu de s'empiler (s05, s07).
 - Le générateur et les scripts supposent `node`, `claude` et Chromium Playwright disponibles : après un redémarrage, PATH et cache Playwright ont dû être rétablis (2026-12-21).
 - `generate()` doit nettoyer les dossiers `/tmp/designer-gen-*` orphelins.
 - Plan d'origine : tâche 8 (12 briefs de test, à valider), 9b, 10–13 (juge, décision, boucle de réflexion, jugement final), revue de branche, merge (avec accord).
