@@ -20,6 +20,7 @@ Un skill Claude Code, **Designer**, qui crée des présentations animées (GSAP,
 | 2026-12-17 | Artefact = librairies chargées depuis jsdelivr (versions épinglées) ; export hors ligne = librairies incluses. |
 | 2026-12-18 | Pas d'interdictions dans le skill : des **méthodes** pour construire les schémas, les formes restent libres. |
 | 2026-12-19 | Retours v0.1 : cover 3D fade et illisible → méthode 3D/2.5D ; manque de « verticalité » (profondeur de lecture) ; légende disparue ; fond blanc fatigant → savoir concevoir des fonds statiques beaux et lisibles. |
+| 2026-12-21 | Demande d'un historique du projet tenu à jour (ce fichier). |
 | 2026-12-20 | Méthode rendue **vérifiable** (traces dans le code + contrôles automatiques). Itérer seul jusqu'à v0.5 et ne montrer qu'une version qui en vaut la peine. |
 | règle | Le skill ne cite jamais le contenu des briefs de test (pas de « contamination » du banc d'essai). |
 
@@ -46,7 +47,7 @@ Un skill Claude Code, **Designer**, qui crée des présentations animées (GSAP,
 | v0.2 | Méthode 3D/2.5D, étape de profondeur, conception des fonds, règle des légendes | novatech-v02 · [artefact](https://claude.ai/artifact/7BxbwoVY4YSsgZJH7DTYUa) | 2,85 $ | Fond gris quadrillé, cover éclairée ; mais 3D sans libellés, schéma du socle appauvri. Le générateur ignore les étapes non vérifiées. |
 | v0.3 | Croquis obligatoires (`glance/simple/rich/labels`) + checks `sketch` et `scene-labels` | novatech-v03 | 2,77 $ | **Gros saut** : fond ardoise, socle riche et lisible, valeurs sur les barres. Restent : cover générique, tableau de texte, zones vides. |
 | v0.4 | Libellés 3D sémantiques, checks `text-grid` et `void`, notes secondaires allégées | novatech-v04 | 3,26 $ | **Meilleure version à ce jour** : compositions denses et équilibrées, numéros posés sur le schéma. Restent : couches de la cover non nommées, tableau qui contourne `text-grid`. |
-| v0.5 | Toute distinction dessinée est nommée ou retirée ; méthode « objet héros » 3D ; `text-grid` mesuré en surface | novatech-v05 | — | Génération en cours (relancée le 2026-12-21 après une limite d'usage puis un redémarrage). |
+| v0.5 | Toute distinction dessinée est nommée ou retirée ; méthode « objet héros » 3D ; `text-grid` mesuré en surface | novatech-v05 · [artefact](https://claude.ai/artifact/7unmAqZ94sPGJFzTWWJwgb) | 4,14 $ | **Meilleure version à ce jour** : cover lisible (3 couches nommées, pays en bâtiments, nouveaux pays en fil de fer), vraie chaîne dessinée pour « comment ça marche ». Restent : bloc euros serré (s06), grille de critères dense sous le schéma. |
 
 ## Ce qu'on a appris
 
@@ -57,6 +58,7 @@ Un skill Claude Code, **Designer**, qui crée des présentations animées (GSAP,
 
 ## Reste à faire
 
-- Analyser NOVATECH v0.5, comparer à v0.4, créer l'artefact de la meilleure.
+- Retour de l'utilisateur sur la v0.5.
+- Le générateur et les scripts supposent `node`, `claude` et Chromium Playwright disponibles : après un redémarrage, PATH et cache Playwright ont dû être rétablis (2026-12-21).
 - `generate()` doit nettoyer les dossiers `/tmp/designer-gen-*` orphelins.
 - Plan d'origine : tâche 8 (12 briefs de test, à valider), 9b, 10–13 (juge, décision, boucle de réflexion, jugement final), revue de branche, merge (avec accord).
